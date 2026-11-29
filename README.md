@@ -8,6 +8,9 @@ Zwei ESP32-S3-Zero verbinden **EcoFlow DELTA 2 Max** und **PowerStream HW51** lo
 
 [Grafische Übersicht](docs/Uebersicht.md) · [Node-RED](Software/NodeRed/README.md) · [Bibliotheken](Software/Libraries/README.md)
 
+> [!NOTE]
+> Dieses Projekt ist für Entwicklung und Tests vorgesehen. Die Nutzung erfolgt auf eigene Verantwortung.
+
 ## Aktueller Stand
 
 | Komponente | Stand | Aufgabe |
@@ -84,7 +87,7 @@ Die 50-W-Ladeschritte und 150 W Mindest-Sollwert wurden an der TimiWho-DELTA bes
 
 ## Quellen und Lizenzen
 
-Die eigenen Codebestandteile von **Gernot Timischl (TimiWho)** stehen unter der
+Die eigenen Codebestandteile von **TimiWho** stehen unter der
 [MIT-Lizenz](LICENSE). Mitgelieferte Bibliotheken und übernommene Codebestandteile
 behalten ihre jeweiligen Lizenz- und Urheberrechtshinweise.
 
