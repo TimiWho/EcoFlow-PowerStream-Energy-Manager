@@ -2,6 +2,8 @@
 
 Zwei ESP32-S3-Zero verbinden **EcoFlow DELTA 2 Max** und **PowerStream HW51** lokal per Bluetooth Low Energy mit MQTT. Die Seite **Energiefluss** in Node-RED nutzt Fronius-Messwerte, steuert die PowerDose am AC-Eingang der DELTA und schaltet den PowerStream zwischen Speicher- und Versorgungspriorität um.
 
+![Energiefluss mit EcoFlow DELTA 2 Max, PowerStream HW51, zwei ESP32-S3 und Node-RED](docs/assets/EcoFlow-PowerStream-Titelbild.webp)
+
 [Dashboard am Desktop und Mobiltelefon](Software/NodeRed/README.md#dashboard-bilder)
 
 [Grafische Übersicht](docs/Uebersicht.md) · [Node-RED](Software/NodeRed/README.md) · [Bibliotheken](Software/Libraries/README.md)
