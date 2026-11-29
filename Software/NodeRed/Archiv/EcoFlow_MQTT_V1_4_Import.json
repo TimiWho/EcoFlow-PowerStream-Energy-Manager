@@ -1,0 +1,1112 @@
+[
+  {
+    "id": "ecf1400000000001",
+    "type": "tab",
+    "label": "EcoFlow · MQTT V1.4.4",
+    "disabled": false,
+    "info": "Lokaler BLE/MQTT-Test. Keine automatische Regelung. Einmalige INIT-Nachricht startet den 90-s-Watchdog. Befehle werden nur per manuellem Klick gesendet. Manuelle Ladeversuche 150–1200 W in 50-W-Schritten. Firmware V1.4.9 übernimmt den am Gerät geprüften unteren Sollwert von 150 W."
+  },
+  {
+    "id": "ecf1400000000002",
+    "type": "mqtt-broker",
+    "name": "TimiWho · EcoFlow",
+    "broker": "mqtt-broker.invalid",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": ""
+  },
+  {
+    "id": "ecf1400000000009",
+    "type": "mqtt in",
+    "z": "ecf1400000000001",
+    "name": "ECOFLOW · ein respond-Topic",
+    "topic": "ecoflow/respond",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "ecf1400000000002",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 120,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000003",
+    "type": "function",
+    "z": "ecf1400000000001",
+    "name": "EcoFlow · Parser V1.0",
+    "func": "/*\n================================================================================\n ECOFLOW · PARSER V1.0 | 25.11.2026 | TimiWho\n Ein respond-Topic. ESP-Lebenszeichen und BLE-Messwertgueltigkeit getrennt.\n Retained Altwerte zeigen den Cache, bestaetigen aber keine aktuelle Erreichbarkeit.\n Start/Deploy startet 90-s-Ueberwachung ohne kuenstliches Online und ohne Befehl.\n Ausgang 1: Watchdog. Ausgang 2: Werte. Ausgang 3: System / Diagnose.\n================================================================================\n*/\nconst DEVICE = \"ecoflow\";\nconst TOPIC = \"ecoflow/respond\";\nconst KEY = \"ecoflowBridgeV14\";\nlet s = context.get(KEY) || {status:\"unknown\", label:\"EcoFlow DELTA 2 Max\", values:null};\nconst emitValues = (retained) => {\n  if (!s.values) return null;\n  const v = Object.assign({}, s.values);\n  if (s.status !== \"online\" || retained) { v.pd_valid = false; v.ac_valid = false; }\n  return {topic:TOPIC, device:DEVICE, label:s.label, bridge_status:s.status,\n    retained:!!retained, payload:v};\n};\nconst statusMsg = (status, reason) => ({topic:TOPIC, device:DEVICE, label:s.label,\n  payload:{type:\"WDOG\",device:DEVICE,label:s.label,status:status,val:status,reason:reason}});\nif (msg.ecoflowInit) {\n  // Kein msg.reset und keine Statusaenderung. Der echte Watchdog wird neu gestartet.\n  context.set(KEY,s);\n  return [{topic:TOPIC,payload:\"init\"}, emitValues(true), null];\n}\nif (msg.ecoflowTimeout) {\n  const changed = s.status !== \"offline\";\n  s.status = \"offline\"; context.set(KEY,s);\n  node.status({fill:\"red\",shape:\"ring\",text:\"ESP timeout\"});\n  return [null, emitValues(false), changed ? statusMsg(\"offline\",\"timeout\") : null];\n}\nlet d = msg.payload;\ntry { if (typeof d === \"string\") d = JSON.parse(d); } catch (_) { return null; }\nif (!d || typeof d !== \"object\" || Array.isArray(d) || d.device !== DEVICE || msg.topic !== TOPIC) return null;\nif (![\"ACT\",\"WDOG\",\"INFO\",\"ERROR\"].includes(d.type)) return null;\nif ((d.type === \"ACT\" || d.type === \"WDOG\") && typeof d.label === \"string\" && d.label) s.label=d.label;\nconst retained = msg.retain === true;\nif (d.type === \"WDOG\" && (d.status === \"offline\" || d.val === \"offline\")) {\n  const changed = s.status !== \"offline\";\n  s.status=\"offline\"; context.set(KEY,s);\n  node.status({fill:\"red\",shape:\"ring\",text:\"ESP offline\"});\n  return [{reset:true,topic:TOPIC},emitValues(false),changed ? statusMsg(\"offline\",\"lwt\") : null];\n}\nif (d.type === \"INFO\" || d.type === \"ERROR\") {\n  // HELP/Version/Boot werden nicht als Lebenszeichen oder Friendly Name uebernommen.\n  return [null,null,{topic:TOPIC,device:DEVICE,label:s.label,retain:retained,payload:d}];\n}\nconst validState = d.type === \"ACT\" && d.val && typeof d.val === \"object\" && !Array.isArray(d.val);\nif (validState) s.values = Object.assign({},d.val);\nconst live = !retained && d.status === \"online\" && (validState || d.type === \"WDOG\");\nconst changed = live && s.status !== \"online\";\nif (live) s.status=\"online\";\ncontext.set(KEY,s);\nnode.status({fill:s.status === \"online\" ? \"green\" : \"grey\",shape:\"dot\",\n  text:s.status === \"online\" ? (s.values && s.values.ble_connected ? \"ESP online / BLE verbunden\" : \"ESP online / BLE getrennt\") : s.status});\nreturn [live ? {topic:TOPIC,payload:\"online\"} : null,\n  validState ? emitValues(retained) : null,\n  changed ? statusMsg(\"online\",\"live\") : null];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 490,
+    "y": 160,
+    "wires": [
+      [
+        "ecf1400000000004"
+      ],
+      [
+        "ecf1400000000007"
+      ],
+      [
+        "ecf1400000000008"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000004",
+    "type": "trigger",
+    "z": "ecf1400000000001",
+    "name": "WATCHDOG · 90 Sekunden",
+    "op1": "",
+    "op2": "timeout",
+    "op1type": "nul",
+    "op2type": "str",
+    "duration": "90",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 780,
+    "y": 100,
+    "wires": [
+      [
+        "ecf1400000000005"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000005",
+    "type": "function",
+    "z": "ecf1400000000001",
+    "name": "EcoFlow · Timeout V1.0",
+    "func": "/* EcoFlow Timeout V1.0 | 25.11.2026 | TimiWho */\nreturn {ecoflowTimeout:true,topic:\"ecoflow/respond\"};",
+    "outputs": 1,
+    "noerr": 0,
+    "x": 1070,
+    "y": 100,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000007",
+    "type": "debug",
+    "z": "ecf1400000000001",
+    "name": "ECOFLOW · Werte / BLE / Gueltigkeit",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 830,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "ecf1400000000008",
+    "type": "debug",
+    "z": "ecf1400000000001",
+    "name": "ECOFLOW · System / Bestaetigung / Fehler",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 850,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "ecf1400000000006",
+    "type": "mqtt out",
+    "z": "ecf1400000000001",
+    "name": "ECOFLOW · action ohne Retain",
+    "topic": "ecoflow/action",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ecf1400000000002",
+    "x": 770,
+    "y": 520,
+    "wires": []
+  },
+  {
+    "id": "ecf1400000000010",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "INIT · nur Watchdog starten",
+    "props": [
+      {
+        "p": "ecoflowInit",
+        "v": "true",
+        "vt": "bool"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 1,
+    "topic": "",
+    "x": 190,
+    "y": 200,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000011",
+    "type": "comment",
+    "z": "ecf1400000000001",
+    "name": "EINBAU / BEDIENUNG · Hinweise oeffnen",
+    "info": "TimiWho-Broker mqtt-broker.invalid:1883 ohne Anmeldung. Befehlsbuttons manuell anklicken. START nach ENDE, LADE-Befehle erst nach erfolgreicher BLE-Anmeldung und erstem Sollwert. BESTAETIGT folgt erst aus DELTA-Daten.\n\nWerte erscheinen im Debug. pd_valid/ac_valid und bridge_status auswerten, 0 W ist ein gueltiger Messwert. retained=true ist nur gespeicherter Cache, kein aktuelles Lebenszeichen. Bei LWT/90-s-Timeout werden Werte ungueltig; ein neuer live ACT/WDOG gibt online frei.\n\nAusgang 3 des Parsers kann fuer den bestehenden Systemstatus abgegriffen werden; INFO/ERROR vor dem Status-Normalizer filtern. Geraeteidentitaet ist device=ecoflow, Originaltopic bleibt erhalten. Vorhandene zentrale statusMap wird hier nicht veraendert.\n\nKein automatisches Schalten, kein RESET bei Deploy, keine Wiederholung von Ladebefehlen. RESET nur bewusst manuell ausloesen. HTML-Upload unter http://<ESP-IP>/update. PowerStream und PV-Regelung sind noch nicht Teil dieser Firmware.\n\nAC-Ladeversuche: Mit 200 W beginnen. 250 W bestätigt den 50-W-Zwischenschritt; 150 W ist am Gerät als untere Sollwertgrenze geprüft. Die Firmware V1.4.7 weist beide Versuchswerte zurück. Nach einem bestätigten Versuch gültige AC-Istwerte ablesen und zum Schluss wieder 200 W setzen.",
+    "x": 280,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "ecf1400000000020",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "HELP",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "HELP",
+    "payloadType": "str",
+    "x": 240,
+    "y": 320,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000021",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "VERSION",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "VERSION",
+    "payloadType": "str",
+    "x": 240,
+    "y": 390,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000022",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "chipIP",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "chipIP",
+    "payloadType": "str",
+    "x": 240,
+    "y": 460,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000023",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "chipID",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "chipID",
+    "payloadType": "str",
+    "x": 240,
+    "y": 530,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000024",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "STATUS",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "STATUS",
+    "payloadType": "str",
+    "x": 240,
+    "y": 600,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000025",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "START",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "START",
+    "payloadType": "str",
+    "x": 240,
+    "y": 670,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000026",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "ENDE",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "ENDE",
+    "payloadType": "str",
+    "x": 460,
+    "y": 320,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000027",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE200",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE200",
+    "payloadType": "str",
+    "x": 470,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000028",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE400",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE400",
+    "payloadType": "str",
+    "x": 700,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000029",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE600",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE600",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf140000000002a",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "ZURUECK",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "ZURUECK",
+    "payloadType": "str",
+    "x": 460,
+    "y": 600,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf140000000002b",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "RESET · ESP NEUSTART",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "RESET",
+    "payloadType": "str",
+    "x": 460,
+    "y": 670,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf143000000012c",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE300",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE300",
+    "payloadType": "str",
+    "x": 240,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf14300000001f4",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE500",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE500",
+    "payloadType": "str",
+    "x": 470,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf14300000002bc",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE700",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE700",
+    "payloadType": "str",
+    "x": 700,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1430000000320",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE800",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE800",
+    "payloadType": "str",
+    "x": 470,
+    "y": 1090,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1430000000384",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE900",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE900",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1160,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf14300000003e8",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1000",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE1000",
+    "payloadType": "str",
+    "x": 700,
+    "y": 1160,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf143000000044c",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1100",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE1100",
+    "payloadType": "str",
+    "x": 470,
+    "y": 1230,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf14300000004b0",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1200",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE1200",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1300,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf143000000ffff",
+    "type": "comment",
+    "z": "ecf1400000000001",
+    "name": "AC-LADETEST · 150–1200 W / 50 W",
+    "info": "Alle Befehle nur per Klick. 200 W als Referenz verwenden. Neue Testwerte werden von Firmware V1.4.7 abgelehnt. V1.4.9 enthält die am Gerät geprüften 50-W-Schritte ab 150 W. Bei gültigen Live-Daten den bestätigten Lade-Sollwert (charge_limit_w) und die tatsächliche AC-Aufnahme (ac_input_w) vergleichen. Zum Abschluss wieder 200 W bestätigen.",
+    "x": 440,
+    "y": 750,
+    "wires": []
+  },
+  {
+    "id": "ecf1500000010096",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE150",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE150",
+    "payloadType": "str",
+    "x": 240,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf15000000100fa",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE250",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE250",
+    "payloadType": "str",
+    "x": 700,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf150000001015e",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE350",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE350",
+    "payloadType": "str",
+    "x": 470,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf15000000101c2",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE450",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE450",
+    "payloadType": "str",
+    "x": 240,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1500000010226",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE550",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE550",
+    "payloadType": "str",
+    "x": 700,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf150000001028a",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE650",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE650",
+    "payloadType": "str",
+    "x": 470,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf15000000102ee",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE750",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE750",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1090,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1500000010352",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE850",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE850",
+    "payloadType": "str",
+    "x": 700,
+    "y": 1090,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf15000000103b6",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE950",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE950",
+    "payloadType": "str",
+    "x": 470,
+    "y": 1160,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf150000001041a",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1050",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE1050",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1230,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  },
+  {
+    "id": "ecf150000001047e",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1150",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "LADE1150",
+    "payloadType": "str",
+    "x": 700,
+    "y": 1230,
+    "wires": [
+      [
+        "ecf1400000000006"
+      ]
+    ]
+  }
+]

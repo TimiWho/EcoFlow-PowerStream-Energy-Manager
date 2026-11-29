@@ -1,0 +1,2845 @@
+[
+  {
+    "id": "ecf1400000000001",
+    "type": "tab",
+    "label": "EcoFlow · Dashboard 2 Test V1.0.3",
+    "disabled": false,
+    "info": "Testseite /ecoflow-test im bestehenden TimiWho_Home. Dieser Import aktualisiert den bisherigen MQTT-Testflow anhand derselben IDs. Nur einmal betreiben. Firmware ab V1.4.3. Keine automatische Regelung. Manuelle Ladeversuche 150–1200 W in 50-W-Schritten. Firmware V1.4.9 übernimmt den am Gerät geprüften unteren Sollwert von 150 W."
+  },
+  {
+    "id": "ecf1400000000002",
+    "type": "mqtt-broker",
+    "name": "TimiWho · EcoFlow",
+    "broker": "mqtt-broker.invalid",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": ""
+  },
+  {
+    "id": "ecf1400000000009",
+    "type": "mqtt in",
+    "z": "ecf1400000000001",
+    "name": "ECOFLOW · ein respond-Topic",
+    "topic": "ecoflow/respond",
+    "qos": "0",
+    "datatype": "buffer",
+    "broker": "ecf1400000000002",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 120,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000003",
+    "type": "function",
+    "z": "ecf1400000000001",
+    "name": "EcoFlow · Dashboard-Controller V1.3",
+    "func": "/*\n================================================================================\n ECOFLOW · DASHBOARD-CONTROLLER V1.3 | 26.11.2026 | TimiWho\n Erweitert den bisherigen Parser V1.0 im selben Testflow / mit derselben Node-ID.\n Ein MQTT-Eingang, ein nativer 90-s-Watchdog. Tick/Snapshot/INFO sind kein Alive.\n Retained Cache darf Offline nicht aufheben. Offline und BLE getrennt anzeigen.\n Nur ein bewusster Bedienbefehl kann Ausgang 2 erreichen; kein Senden bei Init,\n Browserstart, Seitenwechsel, Refresh, Tick oder empfangenem Status.\n Ausgang 1: UI-Snapshot. 2: MQTT-Befehl. 3: System/Diagnose. 4: Watchdog.\n================================================================================\n*/\nconst DEVICE = \"ecoflow\", TOPIC = \"ecoflow/respond\", ACTION = \"ecoflow/action\";\nconst KEY = \"ecoflowDashboardV11\", NOW = Date.now();\nconst FRESH_MS = 15000, COMMAND_MS = 22000;\n// Quelle sichtbar halten: der UI-Takt ist kein empfangenes MQTT-Paket.\nconst SOURCE = msg.ecoflowTick ? \"ui_tick\" : msg.ecoflowInit ? \"init\"\n    : msg.ecoflowBroker ? \"broker\" : msg.ecoflowTimeout ? \"timeout\"\n    : msg.topic === \"ecoflow/ui/command\" ? \"command\" : msg.topic === TOPIC ? \"mqtt\" : \"other\";\nconst legacy = context.get(\"ecoflowBridgeV14\");\nlet s = context.get(KEY) || {\n    status: legacy?.status === \"offline\" ? \"offline\" : \"unknown\",\n    label: legacy?.label || \"EcoFlow DELTA 2 Max\", lastLive: 0, offlineAt: null,\n    broker: null, values: null, receivedAt: 0, retained: true,\n    firmware: \"\", ip: \"\", lastEvent: \"Noch keine Rückmeldung\", eventAt: 0,\n    command: null, resetUntil: 0, resetOwner: \"\", events: []\n};\nlet outgoing = null, system = null, watchdog = null;\nconst finite = x => typeof x === \"number\" && Number.isFinite(x);\nconst event = (text, kind = \"info\") => {\n    s.lastEvent = String(text).slice(0, 500); s.eventAt = NOW;\n    s.events.unshift({text:s.lastEvent, kind, at:NOW}); s.events = s.events.slice(0, 8);\n};\nconst transition = (status, reason) => {\n    if (s.status === status) return;\n    s.status = status;\n    if (status === \"offline\") {\n        s.offlineAt = NOW;\n        if (s.command?.waiting) { s.command.waiting = false; s.command.result = \"Nicht bestätigt · Verbindung unterbrochen\"; }\n    }\n    system = {topic:TOPIC,device:DEVICE,label:s.label,payload:{\n        type:\"WDOG\",device:DEVICE,label:s.label,status,val:status,reason}};\n    event(status === \"online\" ? \"ESP wieder online\" : \"ESP offline · \" + reason,\n          status === \"online\" ? \"info\" : \"error\");\n};\nconst live = () => {\n    s.lastLive = NOW; s.broker = true;\n    transition(\"online\", \"live\");\n    watchdog = {topic:TOPIC,payload:\"online\"};\n};\nconst firmwareOK = () => {\n    const a = String(s.firmware).match(/(\\d+)\\.(\\d+)\\.(\\d+)/);\n    if (!a) return false;\n    const n = a.slice(1).map(Number);\n    return n[0] > 1 || n[0] === 1 && (n[1] > 4 || n[1] === 4 && n[2] >= 3);\n};\nconst age = key => {\n    if (!s.values || !s.receivedAt || s.retained || !finite(s.values[key]) || s.values[key] < 0) return null;\n    return Math.max(0, s.values[key] * 1000 + NOW - s.receivedAt);\n};\nconst eligibility = () => {\n    const v = s.values || {}, packetAge = s.receivedAt ? Math.max(0, NOW - s.receivedAt) : Infinity;\n    const online = s.status === \"online\" && s.broker !== false;\n    const sample = online && !s.retained && packetAge <= FRESH_MS;\n    const ble = sample && v.ble_connected === true;\n    const pdAge = age(\"pd_age_s\"), acAge = age(\"ac_age_s\");\n    const pd = ble && v.pd_valid === true && pdAge !== null && pdAge <= FRESH_MS;\n    const ac = ble && v.ac_valid === true && acAge !== null && acAge <= FRESH_MS;\n    const pending = Boolean(s.command?.waiting) || finite(v.pending_charge_w) && v.pending_charge_w >= 0;\n    const updating = v.update_active === true;\n    const original = finite(v.original_charge_w) && v.original_charge_w >= 150 && v.original_charge_w <= 2400;\n    const charge = online && ac && original && firmwareOK() && !pending && !updating;\n    let reason = \"Ladeleistung kann gesetzt werden\";\n    if (!online) reason = \"ESP offline oder noch nicht bestätigt\";\n    else if (updating) reason = \"Firmware-Update läuft\";\n    else if (!firmwareOK()) reason = \"Firmware V1.4.3 oder neuer erforderlich\";\n    else if (!ble) reason = \"Bluetooth-Verbindung fehlt oder Status ist veraltet\";\n    else if (!ac) reason = \"Aktuelle AC-Messung fehlt\";\n    else if (!original) reason = \"Ursprünglicher Lade-Sollwert noch unbekannt\";\n    else if (pending) reason = \"Ladebefehl wartet auf Gerätebestätigung\";\n    return {v,online,sample,ble,pd,ac,pdAge,acAge,pending,updating,charge,reason};\n};\n\n// INIT erhält bekannten Offline-Schutz; Online wird erst wieder live bestätigt.\nif (msg.ecoflowInit) {\n    if (s.status !== \"offline\") s.status = \"unknown\";\n    s.lastLive = 0; s.receivedAt = 0; s.retained = true; s.command = null; s.resetUntil = 0;\n    watchdog = {topic:TOPIC,payload:\"init\"}; // absichtlich kein reset / kein ESP-Befehl\n} else if (msg.ecoflowTimeout) {\n    transition(\"offline\", \"90 Sekunden ohne Lebenszeichen\"); s.resetUntil = 0;\n} else if (msg.ecoflowBroker) {\n    const connected = msg.status?.fill === \"green\", wasConnected = s.broker;\n    s.broker = connected;\n    if (!connected) {\n        transition(\"offline\", \"MQTT-Verbindung getrennt\"); s.resetUntil = 0;\n        watchdog = {topic:TOPIC,reset:true};\n    } else if (wasConnected !== true) {\n        // TCP zum Broker bestätigt keine ESP-Erreichbarkeit.\n        watchdog = {topic:TOPIC,payload:\"init\"};\n    }\n} else if (msg.topic === \"ecoflow/ui/command\") {\n    const command = typeof msg.payload === \"string\" ? msg.payload.trim().toUpperCase() : \"\";\n    const e = eligibility();\n    const watts = /^LADE([1-9]\\d{2,3})$/.test(command) ? Number(command.slice(4)) : 0;\n    const charge = watts >= 150 && watts <= 1200 && watts % 50 === 0;\n    const diagnostic = [\"STATUS\",\"HELP\",\"HILFE\",\"VERSION\",\"CHIPID\",\"CHIPIP\"].includes(command);\n    let allowed = false, reason = e.reason;\n    if (charge || command === \"ZURUECK\") allowed = e.charge;\n    else if (diagnostic) { allowed = e.online && !e.updating; reason = \"ESP nicht erreichbar oder Update aktiv\"; }\n    else if (command === \"START\") {\n        // Wiederanlauf kommt ueber MQTT und braucht keine frische BLE-Meldung.\n        // Die Firmware startet nur in Stage::Finished; sonst meldet sie bereits aktiv.\n        allowed = e.online && !e.updating;\n        reason = \"ESP nicht erreichbar oder Update aktiv\";\n    } else if (command === \"ENDE\") {\n        allowed = e.online && e.sample && !e.updating && !e.pending && e.v.user_stopped !== true;\n        reason = \"BLE ist beendet, beschäftigt oder noch nicht bekannt\";\n    } else if (command === \"RESET\") {\n        allowed = e.online && !e.updating;\n        reason = \"ESP nicht erreichbar oder Update aktiv\";\n        if (allowed) {\n            const owner = String(msg._client?.socketId || \"gemeinsam\");\n            if (s.resetUntil < NOW || s.resetOwner !== owner) {\n                s.resetUntil = NOW + 8000; s.resetOwner = owner; allowed = false;\n                reason = \"Zum Neustart innerhalb von 8 Sekunden erneut NEUSTART bestätigen\";\n                event(reason, \"warning\");\n            } else { s.resetUntil = 0; s.resetOwner = \"\"; }\n        }\n    } else { reason = \"Unbekannter Bedienbefehl\"; }\n    if (allowed) {\n        // Ein frisches Objekt verhindert Retain-, QoS- oder UI-Topic-Uebernahme.\n        outgoing = {topic:ACTION,payload:command,qos:0,retain:false};\n        event(command === \"RESET\" ? \"NEUSTART angefordert\" : command + \" gesendet · Rückmeldung abwarten\", \"warning\");\n        if (charge || command === \"ZURUECK\") s.command = {\n            text:command,target:charge ? watts : e.v.original_charge_w,\n            at:NOW,waiting:true,result:\"Warte auf Gerätebestätigung\"};\n    } else if (command !== \"RESET\" || !s.resetUntil) event(\"Nicht gesendet · \" + reason, \"warning\");\n} else if (!msg.ecoflowTick && msg.topic === TOPIC) {\n    let d = msg.payload;\n    // MQTT bleibt roh (Buffer): die automatische JSON-Konvertierung wuerde\n    // fehlerhafte Pakete bereits vor dieser kontrollierten Pruefung verwerfen.\n    const bytes = Buffer.isBuffer(d) ? d.length : typeof d === \"string\" ? Buffer.byteLength(d, \"utf8\") : 0;\n    try {\n        if (Buffer.isBuffer(d)) {\n            const decoded = d.toString(\"utf8\");\n            // Keine stillen Ersatzzeichen fuer ungueltige UTF-8-Bytes akzeptieren.\n            if (!Buffer.from(decoded, \"utf8\").equals(d)) throw new Error(\"UTF-8 ungueltig\");\n            d = decoded;\n        }\n        if (typeof d === \"string\") d = JSON.parse(d);\n    } catch (error) {\n        const reason = \"MQTT-Nachricht verworfen · \"\n            + (error.message === \"UTF-8 ungueltig\" ? \"UTF-8 ungueltig\" : \"JSON ungueltig\")\n            + \" (\" + bytes + \" Byte)\";\n        event(reason, \"error\");\n        system = {topic:TOPIC,device:DEVICE,label:s.label,payload:{\n            type:\"ERROR\",device:DEVICE,label:s.label,sensor:\"mqtt_json\",val:reason,\n            bytes,retained:msg.retain === true}};\n        d = null; // Kein Alive, kein Messwert und keine Befehlsbestaetigung.\n    }\n    if (d && !Array.isArray(d) && d.device === DEVICE && [\"ACT\",\"WDOG\",\"INFO\",\"ERROR\"].includes(d.type)) {\n        const retained = msg.retain === true;\n        if ([\"ACT\",\"WDOG\"].includes(d.type) && typeof d.label === \"string\" && d.label) s.label = d.label.slice(0,96);\n        if (d.type === \"WDOG\" && (d.status === \"offline\" || d.val === \"offline\")) {\n            transition(\"offline\", \"LWT / Offline-Meldung\"); s.resetUntil = 0;\n            watchdog = {topic:TOPIC,reset:true};\n        } else if (d.type === \"ACT\" && d.val && typeof d.val === \"object\" && !Array.isArray(d.val)) {\n            const keys = [\"ble_connected\",\"ble_phase\",\"user_stopped\",\"pd_valid\",\"ac_valid\",\"soc\",\"input_w\",\n                \"output_w\",\"ac_input_w\",\"ac_output_w\",\"charge_limit_w\",\"original_charge_w\",\"pending_charge_w\",\n                \"pd_age_s\",\"ac_age_s\",\"chip_c\",\"cpu_mhz\",\"packets\",\"packet_errors\",\"uptime_s\",\"free_heap\",\"wifi_rssi\",\"update_active\"];\n            const values = {}; for (const key of keys) values[key] = d.val[key];\n            // Ein spaeter ankommender Altcache ersetzt keine schon vorhandene live Messung.\n            if (!retained || !s.receivedAt || s.retained) {\n                s.values = values; s.receivedAt = NOW; s.retained = retained;\n                if (typeof d.version === \"string\") s.firmware = d.version.slice(0,40);\n            }\n            if (!retained && d.status === \"online\") live();\n        } else if (d.type === \"WDOG\" && !retained && d.status === \"online\") live();\n        else if ([\"INFO\",\"ERROR\"].includes(d.type) && !retained) {\n            const text = typeof d.val === \"string\" ? d.val : Array.isArray(d.val) ? d.val.join(\" · \") : \"Statusantwort empfangen\";\n            event(text, d.type === \"ERROR\" ? \"error\" : \"info\");\n            if (d.sensor === \"version\" && typeof d.val === \"string\") s.firmware = d.val.slice(0,40);\n            if (d.sensor === \"chipIP\" && typeof d.val === \"string\"\n                && /^(\\d{1,3}\\.){3}\\d{1,3}$/.test(d.val) && d.val.split(\".\").every(x=>Number(x)<=255)) s.ip = d.val;\n            const confirmed = text.match(/^BESTAETIGT: DELTA meldet Lade-Sollwert (\\d+) W/);\n            if (confirmed && s.command?.waiting && s.command.target === Number(confirmed[1])) {\n                s.command.waiting = false; s.command.confirmedAt = NOW; s.command.result = \"BESTÄTIGT · \" + confirmed[1] + \" W\";\n            }\n            const invalidChargeCommand = d.type === \"ERROR\" && d.sensor === \"command\"\n                && /^LADE/.test(s.command?.text || \"\") && /^Ladebefehl ungueltig\\./.test(text);\n            if (s.command?.waiting && (invalidChargeCommand || /ZEITLIMIT:|Ladebefehl konnte nicht|zuerst die erfolgreiche Anmeldung|zuerst gemeldeten Geraete-Sollwert|Bitte die Bestaetigung/.test(text))) {\n                s.command.waiting = false; s.command.result = \"Nicht bestätigt · \" + text;\n            }\n            // Boot ist eine Diagnose, kein künstliches Online / kein Watchdog-Kick.\n            if (d.status === \"reboot\") s.resetUntil = 0;\n            system = {topic:TOPIC,device:DEVICE,label:s.label,payload:d};\n        }\n    }\n}\nif (s.command?.waiting && NOW - s.command.at >= COMMAND_MS) {\n    s.command.waiting = false; s.command.result = \"ZEITLIMIT · keine Gerätebestätigung\";\n    event(s.command.result, \"error\");\n}\nif (s.resetUntil && s.resetUntil < NOW) { s.resetUntil = 0; s.resetOwner = \"\"; }\nconst e = eligibility(), v = e.v;\nconst text = (value, unit, valid, digits = 0) => valid && finite(value)\n    ? value.toLocaleString(\"de-AT\",{minimumFractionDigits:digits,maximumFractionDigits:digits}) + (unit ? \" \" + unit : \"\") : \"—\";\nconst when = value => value ? new Date(value).toLocaleString(\"de-AT\",{timeZone:\"Europe/Vienna\",hour12:false}) : \"—\";\nconst duration = value => value === null ? \"unbekannt\" : Math.floor(value/1000) + \" s\";\nconst manual = v.user_stopped === true;\nlet bleText = e.ble ? \"ONLINE · VERBUNDEN\" : !e.online ? \"NICHT ERREICHBAR\"\n    : !e.sample ? \"UNBEKANNT / VERALTET\" : manual ? \"OFFLINE · MANUELL BEENDET\" : v.ble_phase || \"OFFLINE\";\nconst view = {\n    label:s.label, esp:s.status, espText:e.online ? \"ONLINE\" : s.status === \"offline\" ? \"OFFLINE\" : \"WARTE AUF LEBENSZEICHEN\",\n    espTone:e.online ? \"green\" : s.status === \"offline\" ? \"red\" : \"slate\",\n    brokerText:s.broker === true ? \"VERBUNDEN\" : s.broker === false ? \"GETRENNT\" : \"WARTE AUF MQTT\",\n    brokerTone:s.broker === true ? \"green\" : s.broker === false ? \"red\" : \"slate\",\n    bleText, bleTone:e.ble ? \"green\" : !e.online ? \"red\" : manual ? \"slate\" : \"amber\",\n    dataText:e.pd && e.ac ? \"AKTUELL\" : s.retained ? \"GESPEICHERTER CACHE\" : \"FEHLEND / VERALTET\",\n    dataTone:e.pd && e.ac ? \"green\" : \"amber\",\n    lastLive:when(s.lastLive), offlineSince:when(s.offlineAt), offlineLabel:e.online ? \"Zuletzt offline\" : \"Offline seit\", pdAge:duration(e.pdAge), acAge:duration(e.acAge),\n    firmware:s.firmware || \"unbekannt\", ip:s.ip || \"noch nicht abgefragt\",\n    updateUrl:s.ip ? \"http://\" + s.ip + \"/update\" : \"\",\n    reason:e.reason, ready:e.charge, chargeWatts:e.ac && finite(v.charge_limit_w) ? v.charge_limit_w : null,\n    soc:text(v.soc,\"%\",e.pd), input:text(v.input_w,\"W\",e.pd), output:text(v.output_w,\"W\",e.pd),\n    acInput:text(v.ac_input_w,\"W\",e.ac), acOutput:text(v.ac_output_w,\"W\",e.ac),\n    charge:text(v.charge_limit_w,\"W\",e.ac), original:text(v.original_charge_w,\"W\",e.ac),\n    chip:text(v.chip_c,\"°C\",e.online && e.sample,1), wifi:text(v.wifi_rssi,\"dBm\",e.online && e.sample),\n    packets:text(v.packets,\"\",e.online && e.sample), errors:text(v.packet_errors,\"\",e.online && e.sample),\n    cpu:text(v.cpu_mhz,\"MHz\",e.online && e.sample), heap:text(finite(v.free_heap) ? v.free_heap/1024 : null,\"KiB\",e.online && e.sample,1),\n    lastEvent:s.lastEvent, eventAt:when(s.eventAt), events:s.events.map(x=>({text:x.text,kind:x.kind,when:when(x.at)})),\n    command:s.command?.result || \"Noch kein Ladebefehl\", commandWaiting:Boolean(s.command?.waiting),\n    commandTone:!e.online ? \"slate\" : s.command?.waiting ? \"amber\" : s.command?.result?.startsWith(\"BESTÄTIGT\") ? \"green\" : s.command ? \"red\" : \"slate\",\n    commandTime:s.command ? (s.command.confirmedAt ? \"Bestätigung · \" + when(s.command.confirmedAt) : \"Anforderung · \" + when(s.command.at)) : \"\",\n    resetArmed:s.resetUntil > NOW,\n    buttons:{charge:e.charge, diagnostic:e.online && !e.updating,\n        start:e.online && !e.updating,\n        end:e.online && e.sample && !e.updating && !e.pending && !manual,\n        reset:e.online && !e.updating}\n};\ncontext.set(KEY,s);\nnode.status({fill:e.online ? \"green\" : s.status === \"offline\" ? \"red\" : \"grey\",shape:e.online ? \"dot\" : \"ring\",text:view.espText + \" / \" + bleText});\nreturn [{topic:TOPIC,device:DEVICE,label:s.label,ecoflowSource:SOURCE,payload:view}, outgoing, system, watchdog];\n",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 160,
+    "wires": [
+      [
+        "ecf2d0000000002f",
+        "ecf2d00000000006",
+        "ecf2d0000000000c",
+        "ecf2d0000000000d",
+        "ecf2d0000000000e",
+        "ecf2d0000000000f",
+        "ecf2d00000000010",
+        "ecf2d00000000011",
+        "ecf2d00000000012",
+        "ecf2d00000000013",
+        "ecf2d00000000014",
+        "ecf2d00000000015",
+        "ecf2d00000000016",
+        "ecf2d00000000017"
+      ],
+      [
+        "ecf1400000000006"
+      ],
+      [
+        "ecf1400000000008",
+        "ecf2d00000000007"
+      ],
+      [
+        "ecf1400000000004"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000004",
+    "type": "trigger",
+    "z": "ecf1400000000001",
+    "name": "WATCHDOG · 90 Sekunden",
+    "op1": "",
+    "op2": "timeout",
+    "op1type": "nul",
+    "op2type": "str",
+    "duration": "90",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 780,
+    "y": 100,
+    "wires": [
+      [
+        "ecf1400000000005"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000005",
+    "type": "function",
+    "z": "ecf1400000000001",
+    "name": "EcoFlow · Timeout V1.0",
+    "func": "/* EcoFlow Timeout V1.0 | 25.11.2026 | TimiWho */\nreturn {ecoflowTimeout:true,topic:\"ecoflow/respond\"};",
+    "outputs": 1,
+    "noerr": 0,
+    "x": 1070,
+    "y": 100,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000007",
+    "type": "debug",
+    "z": "ecf1400000000001",
+    "name": "ECOFLOW · Werte / BLE / Gueltigkeit",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 830,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "ecf1400000000008",
+    "type": "debug",
+    "z": "ecf1400000000001",
+    "name": "ECOFLOW · System / Bestaetigung / Fehler",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 850,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "ecf1400000000006",
+    "type": "mqtt out",
+    "z": "ecf1400000000001",
+    "name": "ECOFLOW · action ohne Retain",
+    "topic": "ecoflow/action",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ecf1400000000002",
+    "x": 770,
+    "y": 520,
+    "wires": []
+  },
+  {
+    "id": "ecf1400000000010",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "INIT · nur Watchdog starten",
+    "props": [
+      {
+        "p": "ecoflowInit",
+        "v": "true",
+        "vt": "bool"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 1,
+    "topic": "",
+    "x": 190,
+    "y": 200,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000011",
+    "type": "comment",
+    "z": "ecf1400000000001",
+    "name": "EINBAU / BEDIENUNG · Hinweise oeffnen",
+    "info": "ECOFLOW DASHBOARD 2 · V1.0 | 26.11.2026\n\n1. Dieser vollstaendige Import ersetzt/aktualisiert den bisherigen EcoFlow-MQTT-Testflow ueber dieselben Node-IDs. Nicht als zusaetzliche Kopie neben dem alten Testflow betreiben.\n2. Seite EcoFlow Test ist auf TimiWho_Home /dashboard und das vorhandene Timi-Dunkel-Theme referenziert. Bei abweichenden IDs in der ui-page das vorhandene Dashboard/Theme waehlen. Keine zweite Dashboard-Basis anlegen.\n3. Der Flow hat genau ein respond-Abo, einen 90-s-Trigger und einen action-Ausgang. Vorhandene Brokerkonfiguration wird mitbenutzt. Kein Schalten beim Deploy, Browserstart oder Neuladen.\n4. Die bisherigen 100-W-Stufen funktionieren ab Firmware V1.4.3. Für die zusätzlichen Testwerte ist eine passende ESP32-Testfirmware erforderlich. Aktuelle BLE- und AC-Daten abwarten. ESP online und BLE online sind getrennte Anzeigen.\n5. Neustart wird erst beim zweiten Klick innerhalb von acht Sekunden gesendet. Ladebestaetigung kommt ausschliesslich aus der echten BESTAETIGT-Rueckmeldung, nicht aus dem Klick.\n6. Zusaeztliche Styling-Regeln liegen in einer einzigen page:style-Node. Die bestehende Universal-CSS bleibt bestehen. Das optionale Link-Out fuer Systemstatus nur nach type=WDOG filtern, wenn ein zentraler Statuscheck angeschlossen wird.\n",
+    "x": 280,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "ecf1400000000020",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "HELP",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "HELP",
+    "payloadType": "str",
+    "x": 240,
+    "y": 320,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000021",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "VERSION",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "VERSION",
+    "payloadType": "str",
+    "x": 240,
+    "y": 390,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000022",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "chipIP",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "chipIP",
+    "payloadType": "str",
+    "x": 240,
+    "y": 460,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000023",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "chipID",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "chipID",
+    "payloadType": "str",
+    "x": 240,
+    "y": 530,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000024",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "STATUS",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "STATUS",
+    "payloadType": "str",
+    "x": 240,
+    "y": 600,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000025",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "START",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "START",
+    "payloadType": "str",
+    "x": 240,
+    "y": 670,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000026",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "ENDE",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "ENDE",
+    "payloadType": "str",
+    "x": 460,
+    "y": 320,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000027",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE200",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE200",
+    "payloadType": "str",
+    "x": 470,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000028",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE400",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE400",
+    "payloadType": "str",
+    "x": 700,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000029",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE600",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE600",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf140000000002a",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "ZURUECK",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "ZURUECK",
+    "payloadType": "str",
+    "x": 460,
+    "y": 600,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf140000000002b",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "RESET · ESP NEUSTART",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "RESET",
+    "payloadType": "str",
+    "x": 460,
+    "y": 670,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf143000000012c",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE300",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE300",
+    "payloadType": "str",
+    "x": 240,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf14300000001f4",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE500",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE500",
+    "payloadType": "str",
+    "x": 470,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf14300000002bc",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE700",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE700",
+    "payloadType": "str",
+    "x": 700,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1430000000320",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE800",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE800",
+    "payloadType": "str",
+    "x": 470,
+    "y": 1090,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1430000000384",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE900",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE900",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1160,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf14300000003e8",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1000",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE1000",
+    "payloadType": "str",
+    "x": 700,
+    "y": 1160,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf143000000044c",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1100",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE1100",
+    "payloadType": "str",
+    "x": 470,
+    "y": 1230,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf14300000004b0",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1200",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE1200",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1300,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf143000000ffff",
+    "type": "comment",
+    "z": "ecf1400000000001",
+    "name": "AC-LADETEST · 150–1200 W / 50 W",
+    "info": "Alle Befehle nur per Klick. 200 W als Referenz verwenden. Neue Testwerte werden von Firmware V1.4.7 abgelehnt. V1.4.9 enthält die am Gerät geprüften 50-W-Schritte ab 150 W. Bei gültigen Live-Daten den bestätigten Lade-Sollwert (charge_limit_w) und die tatsächliche AC-Aufnahme (ac_input_w) vergleichen. Zum Abschluss wieder 200 W bestätigen.",
+    "x": 440,
+    "y": 750,
+    "wires": []
+  },
+  {
+    "id": "ecf2d00000000001",
+    "type": "ui-page",
+    "name": "EcoFlow Test",
+    "ui": "71efaf8d48c8e050",
+    "path": "/ecoflow-test",
+    "icon": "battery-charging-wireless",
+    "layout": "grid",
+    "theme": "819deccab0855b90",
+    "breakpoints": [
+      {
+        "name": "Mobil",
+        "px": "0",
+        "cols": "6"
+      },
+      {
+        "name": "Tablet",
+        "px": "640",
+        "cols": "12"
+      },
+      {
+        "name": "Desktop",
+        "px": "1200",
+        "cols": "12"
+      }
+    ],
+    "tabs": [],
+    "order": 20,
+    "className": "timi-page timi-ecoflow-page",
+    "visible": true,
+    "disabled": false
+  },
+  {
+    "id": "ecf2d00000000002",
+    "type": "ui-group",
+    "name": "EcoFlow · Zustand",
+    "page": "ecf2d00000000001",
+    "width": 6,
+    "height": 1,
+    "order": 1,
+    "showTitle": false,
+    "className": "timi-group timi-ecoflow-group",
+    "visible": true,
+    "disabled": false,
+    "groupType": "default",
+    "tab": ""
+  },
+  {
+    "id": "ecf2d00000000003",
+    "type": "ui-group",
+    "name": "EcoFlow · Messwerte",
+    "page": "ecf2d00000000001",
+    "width": 6,
+    "height": 1,
+    "order": 2,
+    "showTitle": false,
+    "className": "timi-group timi-ecoflow-group",
+    "visible": true,
+    "disabled": false,
+    "groupType": "default",
+    "tab": ""
+  },
+  {
+    "id": "ecf2d00000000004",
+    "type": "ui-group",
+    "name": "EcoFlow · Laden",
+    "page": "ecf2d00000000001",
+    "width": 6,
+    "height": 1,
+    "order": 3,
+    "showTitle": false,
+    "className": "timi-group timi-ecoflow-group",
+    "visible": true,
+    "disabled": false,
+    "groupType": "default",
+    "tab": ""
+  },
+  {
+    "id": "ecf2d00000000005",
+    "type": "ui-group",
+    "name": "EcoFlow · Test und Hilfe",
+    "page": "ecf2d00000000001",
+    "width": 6,
+    "height": 1,
+    "order": 4,
+    "showTitle": false,
+    "className": "timi-group timi-ecoflow-group",
+    "visible": true,
+    "disabled": false,
+    "groupType": "default",
+    "tab": ""
+  },
+  {
+    "id": "ecf2d00000000008",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000002",
+    "name": "VERBINDUNG & ZUSTAND",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "x": 1480,
+    "y": 40,
+    "wires": [],
+    "label": "",
+    "format": "{{msg.payload}}",
+    "layout": "row-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-header timi-header-main timi-eco-header",
+    "value": "VERBINDUNG & ZUSTAND",
+    "valueType": "str"
+  },
+  {
+    "id": "ecf2d00000000009",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "MESSWERTE",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "x": 1480,
+    "y": 220,
+    "wires": [],
+    "label": "",
+    "format": "{{msg.payload}}",
+    "layout": "row-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-header timi-header-main timi-eco-header",
+    "value": "MESSWERTE",
+    "valueType": "str"
+  },
+  {
+    "id": "ecf2d0000000000a",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "AC-LADETEST · 150–1200 W",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "x": 1480,
+    "y": 520,
+    "wires": [],
+    "label": "",
+    "format": "{{msg.payload}}",
+    "layout": "row-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-header timi-header-main timi-eco-header",
+    "value": "AC-LADETEST · 150–1200 W",
+    "valueType": "str"
+  },
+  {
+    "id": "ecf2d0000000000b",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "BEDIENUNG & HILFE",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "x": 1480,
+    "y": 1080,
+    "wires": [],
+    "label": "",
+    "format": "{{msg.payload}}",
+    "layout": "row-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-header timi-header-main timi-eco-header",
+    "value": "BEDIENUNG & HILFE",
+    "valueType": "str"
+  },
+  {
+    "id": "ecf2d0000000000c",
+    "type": "ui-template",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000002",
+    "name": "EcoFlow · Verbindungsanzeige V1.0",
+    "order": 2,
+    "width": 6,
+    "height": 0,
+    "x": 1480,
+    "y": 110,
+    "wires": [
+      []
+    ],
+    "format": "<template>\n  <section class=\"timi-eco-status\" aria-label=\"EcoFlow-Verbindungen\">\n    <div class=\"timi-eco-status-grid\">\n      <article class=\"timi-eco-pill\" :class=\"'timi-eco-tone-' + view.espTone\">\n        <span class=\"timi-eco-caption\">ESP32</span><strong>{{ view.espText }}</strong>\n      </article>\n      <article class=\"timi-eco-pill\" :class=\"'timi-eco-tone-' + view.brokerTone\">\n        <span class=\"timi-eco-caption\">MQTT</span><strong>{{ view.brokerText }}</strong>\n      </article>\n      <article class=\"timi-eco-pill\" :class=\"'timi-eco-tone-' + view.bleTone\">\n        <span class=\"timi-eco-caption\">BLUETOOTH · DELTA</span><strong>{{ view.bleText }}</strong>\n      </article>\n      <article class=\"timi-eco-pill\" :class=\"'timi-eco-tone-' + view.dataTone\">\n        <span class=\"timi-eco-caption\">MESSWERTE</span><strong>{{ view.dataText }}</strong>\n      </article>\n    </div>\n    <dl class=\"timi-eco-meta\">\n      <div><dt>Letztes Lebenszeichen</dt><dd>{{ view.lastLive }}</dd></div>\n      <div><dt>{{ view.offlineLabel }}</dt><dd>{{ view.offlineSince }}</dd></div>\n      <div><dt>Messwertalter Akku / AC</dt><dd>{{ view.pdAge }} / {{ view.acAge }}</dd></div>\n      <div><dt>Firmware</dt><dd>{{ view.firmware }}</dd></div>\n      <div><dt>CPU-Takt</dt><dd>{{ view.cpu }}</dd></div>\n      <div><dt>Freier Speicher</dt><dd>{{ view.heap }}</dd></div>\n      <div><dt>Datenpakete / Fehler</dt><dd>{{ view.packets }} / {{ view.errors }}</dd></div>\n      <div><dt>Gemeldete IP</dt><dd>{{ view.ip }}</dd></div>\n    </dl>\n  </section>\n</template>\n<script>\nexport default {\n  computed: {\n    view () {\n      return this.msg && this.msg.payload ? this.msg.payload : {\n        espTone:'slate',espText:'WARTE AUF LEBENSZEICHEN',brokerTone:'slate',brokerText:'WARTE AUF MQTT',\n        bleTone:'slate',bleText:'UNBEKANNT',dataTone:'amber',dataText:'NOCH KEINE DATEN',\n        lastLive:'—',offlineSince:'—',offlineLabel:'Offline seit',cpu:'—',heap:'—',packets:'—',errors:'—',ip:'noch nicht abgefragt',pdAge:'unbekannt',acAge:'unbekannt',firmware:'unbekannt'\n      }\n    }\n  }\n}\n</script>\n",
+    "page": "",
+    "ui": "",
+    "noerr": 0,
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "timi-d2-template"
+  },
+  {
+    "id": "ecf2d0000000000d",
+    "type": "ui-template",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · Rueckmeldung V1.0",
+    "order": 28,
+    "width": 6,
+    "height": 0,
+    "x": 1900,
+    "y": 1160,
+    "wires": [
+      []
+    ],
+    "format": "<template>\n  <section class=\"timi-eco-feedback\" aria-label=\"Ladebefehl-Rückmeldung\">\n    <div class=\"timi-eco-pill\" :class=\"'timi-eco-tone-' + view.commandTone\">\n      <span class=\"timi-eco-caption\">LETZTER LADEBEFEHL</span><strong>{{ view.command }}</strong><span v-if=\"view.commandTime\" class=\"timi-eco-command-time\">{{ view.commandTime }}</span>\n    </div>\n    <p class=\"timi-eco-note\">{{ view.reason }}</p>\n    <details class=\"timi-eco-details\">\n      <summary>LETZTE RÜCKMELDUNGEN</summary>\n      <ol class=\"timi-eco-log\">\n        <li v-for=\"(item, index) in view.events\" :key=\"index\"><time>{{ item.when }}</time><span>{{ item.text }}</span></li>\n      </ol>\n    </details>\n  </section>\n</template>\n<script>\nexport default {\n  computed: {\n    view () {\n      return this.msg && this.msg.payload ? this.msg.payload : {\n        commandTone:'slate',command:'Noch kein Ladebefehl',reason:'Warte auf aktuelle Messwerte',events:[]\n      }\n    }\n  }\n}\n</script>\n",
+    "page": "",
+    "ui": "",
+    "noerr": 0,
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "timi-d2-template"
+  },
+  {
+    "id": "ecf2d0000000000e",
+    "type": "ui-template",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "EcoFlow · Hilfe V1.0",
+    "order": 20,
+    "width": 6,
+    "height": 0,
+    "x": 1600,
+    "y": 1490,
+    "wires": [
+      []
+    ],
+    "format": "<template>\n  <section class=\"timi-eco-help\">\n    <p class=\"timi-eco-note\">Letzte gemeldete IP: <strong>{{ view.ip }}</strong></p>\n    <a v-if=\"view.updateUrl\" class=\"timi-eco-update\" :href=\"view.updateUrl\" target=\"_blank\" rel=\"noopener noreferrer\">FIRMWARE-UPLOAD ÖFFNEN ↗</a>\n    <p v-else class=\"timi-eco-note\">Mit „IP ABFRAGEN“ den Link zum Firmware-Upload anzeigen.</p>\n    <details class=\"timi-eco-details\">\n      <summary>HILFE / TESTABLAUF</summary>\n      <p>Datenpakete: {{ view.packets || \"—\" }} · Paketfehler: {{ view.errors || \"—\" }}</p>\n      <ol>\n        <li>ESP „ONLINE“, Bluetooth „VERBUNDEN“ und aktuelle Messwerte abwarten.</li>\n        <li>Mit 200 W beginnen. 250 W ist ein 50-W-Zwischenschritt. 150 W ist der kleinste am Gerät bestätigte Lade-Sollwert. Dafür ist V1.4.9 vorgesehen.</li>\n        <li>„Gesendet“ ist noch keine Bestätigung. Erst die DELTA-Rückmeldung zeigt „BESTÄTIGT“.</li>\n        <li>Der grüne Leistungsbutton zeigt den zuletzt aktuell gemeldeten Geräte-Sollwert.</li>\n        <li>„ZURÜCK“ stellt den beim Beginn der BLE-Sitzung gelesenen Sollwert wieder her.</li>\n        <li>„BLE BEENDEN“ lässt den ESP über WLAN erreichbar. Mit „BLE STARTEN“ über WLAN/MQTT erneut verbinden. START bleibt bei erreichbarem ESP verfügbar; ein bereits laufender BLE-Test wird von der Firmware nicht doppelt gestartet.</li>\n        <li>„NEUSTART“ braucht einen zweiten Klick innerhalb von acht Sekunden.</li>\n      </ol>\n      <p>0 W ist ein gültiger Messwert. Ein Strich bedeutet fehlende oder veraltete Daten. Gespeicherte MQTT-Werte bestätigen keine aktuelle Verbindung. Nach 90 Sekunden ohne Lebenszeichen erscheint der ESP offline.</p>\n      <p>Für einen Ladetest muss der 230-V-Eingang der DELTA versorgt sein. Bestätigten Lade-Sollwert und tatsächliche AC-Aufnahme getrennt ablesen. Zum Schluss wieder 200 W setzen und die Gerätebestätigung abwarten. Die EcoFlow-App für die BLE-Verbindung schließen.</p>\n      <p>Der interne Temperatursensor misst den Chip, nicht die Platinenoberfläche. Benötigt wird Firmware V1.4.3 oder neuer.</p>\n      <h3>STATUS-LED AM ESP32 (AB 1.4.6)</h3>\n      <ul>\n        <li><strong>2× Grün</strong> – WLAN und MQTT verbunden, BLE angemeldet und beide Messwertgruppen aktuell.</li>\n        <li><strong>1× Weiß</strong> – WLAN und MQTT verbunden, BLE getrennt oder noch nicht angemeldet. Gilt auch nach manuellem ENDE.</li>\n        <li><strong>1× Gelb</strong> – BLE angemeldet, mindestens eine Messwertgruppe fehlt oder ist veraltet.</li>\n        <li><strong>1× Rot</strong> – WLAN getrennt.</li>\n        <li><strong>2× Rot</strong> – WLAN verbunden, MQTT-Broker getrennt.</li>\n        <li><strong>Blau, langsam blinkend</strong> – Firmware-Update läuft (ArduinoOTA oder Web-Upload).</li>\n      </ul>\n      <p>Die kurzen Signale wiederholen sich alle fünf Sekunden.</p>\n    </details>\n  </section>\n</template>\n<script>\nexport default {\n  computed: {\n    view () { return this.msg && this.msg.payload ? this.msg.payload : {ip:'noch nicht abgefragt',updateUrl:''} }\n  }\n}\n</script>\n",
+    "page": "",
+    "ui": "",
+    "noerr": 0,
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "timi-d2-template"
+  },
+  {
+    "id": "ecf2d0000000000f",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "AKKU",
+    "order": 2,
+    "width": 3,
+    "height": 2,
+    "x": 1450,
+    "y": 290,
+    "wires": [],
+    "label": "AKKU",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-value",
+    "value": "payload.soc",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000010",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "LADE-SOLLWERT",
+    "order": 3,
+    "width": 3,
+    "height": 2,
+    "x": 1730,
+    "y": 290,
+    "wires": [],
+    "label": "LADE-SOLLWERT",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-value",
+    "value": "payload.charge",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000011",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "EINGANG GESAMT",
+    "order": 4,
+    "width": 3,
+    "height": 2,
+    "x": 1450,
+    "y": 355,
+    "wires": [],
+    "label": "EINGANG GESAMT",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-value",
+    "value": "payload.input",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000012",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "AUSGANG GESAMT",
+    "order": 5,
+    "width": 3,
+    "height": 2,
+    "x": 1730,
+    "y": 355,
+    "wires": [],
+    "label": "AUSGANG GESAMT",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-value",
+    "value": "payload.output",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000013",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "AC-EINGANG",
+    "order": 6,
+    "width": 3,
+    "height": 2,
+    "x": 1450,
+    "y": 420,
+    "wires": [],
+    "label": "AC-EINGANG",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-value",
+    "value": "payload.acInput",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000014",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "AC-AUSGANG",
+    "order": 7,
+    "width": 3,
+    "height": 2,
+    "x": 1730,
+    "y": 420,
+    "wires": [],
+    "label": "AC-AUSGANG",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-value",
+    "value": "payload.acOutput",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000015",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "CHIPTEMPERATUR",
+    "order": 8,
+    "width": 3,
+    "height": 2,
+    "x": 1450,
+    "y": 485,
+    "wires": [],
+    "label": "CHIPTEMPERATUR",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-value",
+    "value": "payload.chip",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000016",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000003",
+    "name": "WLAN-SIGNAL",
+    "order": 9,
+    "width": 3,
+    "height": 2,
+    "x": 1730,
+    "y": 485,
+    "wires": [],
+    "label": "WLAN-SIGNAL",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-value",
+    "value": "payload.wifi",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000017",
+    "type": "ui-text",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "Urspruenglicher Sollwert",
+    "order": 27,
+    "width": 6,
+    "height": 1,
+    "x": 1665,
+    "y": 1160,
+    "wires": [],
+    "label": "URSPRÜNGLICHER SOLLWERT",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-eco-note",
+    "value": "payload.original",
+    "valueType": "msg"
+  },
+  {
+    "id": "ecf2d00000000018",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE200",
+    "order": 3,
+    "width": 2,
+    "height": 1,
+    "x": 1665,
+    "y": 600,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 200 W",
+    "label": "200 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE200",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000019",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE300",
+    "order": 5,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 670,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 300 W",
+    "label": "300 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE300",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d0000000001a",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE400",
+    "order": 7,
+    "width": 2,
+    "height": 1,
+    "x": 1900,
+    "y": 670,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 400 W",
+    "label": "400 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE400",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d0000000001b",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE500",
+    "order": 9,
+    "width": 2,
+    "height": 1,
+    "x": 1665,
+    "y": 740,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 500 W",
+    "label": "500 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE500",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d0000000001c",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE600",
+    "order": 11,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 600 W",
+    "label": "600 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE600",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d0000000001d",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE700",
+    "order": 13,
+    "width": 2,
+    "height": 1,
+    "x": 1900,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 700 W",
+    "label": "700 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE700",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d0000000001e",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE800",
+    "order": 15,
+    "width": 2,
+    "height": 1,
+    "x": 1665,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 800 W",
+    "label": "800 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE800",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d0000000001f",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE900",
+    "order": 17,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 900 W",
+    "label": "900 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE900",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000020",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE1000",
+    "order": 19,
+    "width": 2,
+    "height": 1,
+    "x": 1900,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 1000 W",
+    "label": "1000 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE1000",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000021",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE1100",
+    "order": 21,
+    "width": 2,
+    "height": 1,
+    "x": 1665,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 1100 W",
+    "label": "1100 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE1100",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000022",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE1200",
+    "order": 23,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 1090,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Lade-Sollwert 1200 W",
+    "label": "1200 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE1200",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000023",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · ZURUECK",
+    "order": 26,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 1160,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "ZURÜCK",
+    "label": "ZURÜCK",
+    "icon": "restore",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "ZURUECK",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000024",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "EcoFlow · START",
+    "order": 2,
+    "width": 3,
+    "height": 1,
+    "x": 1450,
+    "y": 1150,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "BLE STARTEN",
+    "label": "BLE STARTEN",
+    "icon": "bluetooth-connect",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "START",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000025",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "EcoFlow · ENDE",
+    "order": 3,
+    "width": 3,
+    "height": 1,
+    "x": 1730,
+    "y": 1150,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "BLE BEENDEN",
+    "label": "BLE BEENDEN",
+    "icon": "bluetooth-off",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "ENDE",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000026",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "EcoFlow · STATUS",
+    "order": 4,
+    "width": 3,
+    "height": 1,
+    "x": 1450,
+    "y": 1220,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "STATUS",
+    "label": "STATUS",
+    "icon": "information-outline",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "STATUS",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000027",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "EcoFlow · VERSION",
+    "order": 5,
+    "width": 3,
+    "height": 1,
+    "x": 1730,
+    "y": 1220,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "VERSION",
+    "label": "VERSION",
+    "icon": "tag-outline",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "VERSION",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000028",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "EcoFlow · CHIPIP",
+    "order": 6,
+    "width": 3,
+    "height": 1,
+    "x": 1450,
+    "y": 1290,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "IP ABFRAGEN",
+    "label": "IP ABFRAGEN",
+    "icon": "ip-network",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "CHIPIP",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000029",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "EcoFlow · HELP",
+    "order": 7,
+    "width": 3,
+    "height": 1,
+    "x": 1730,
+    "y": 1290,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "HELP",
+    "label": "HELP",
+    "icon": "help-circle-outline",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "HELP",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d0000000002a",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000005",
+    "name": "EcoFlow · RESET",
+    "order": 8,
+    "width": 3,
+    "height": 1,
+    "x": 1450,
+    "y": 1360,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "NEUSTART (2×)",
+    "label": "NEUSTART (2×)",
+    "icon": "restart",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "RESET",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf2d00000000006",
+    "type": "function",
+    "z": "ecf1400000000001",
+    "name": "EcoFlow · UI-Freigaben V1.0",
+    "func": "/* EcoFlow UI-Freigaben V1.0 | 26.11.2026 | TimiWho\n   Nur Zustandsupdates an native Buttons. emulateClick bleibt immer false. */\nconst v = msg.payload || {}, b = v.buttons || {};\nconst commands = [\"LADE200\", \"LADE300\", \"LADE400\", \"LADE500\", \"LADE600\", \"LADE700\", \"LADE800\", \"LADE900\", \"LADE1000\", \"LADE1100\", \"LADE1200\", \"ZURUECK\", \"START\", \"ENDE\", \"STATUS\", \"VERSION\", \"CHIPIP\", \"HELP\", \"RESET\",\n  \"LADE150\", \"LADE250\", \"LADE350\", \"LADE450\", \"LADE550\", \"LADE650\", \"LADE750\", \"LADE850\", \"LADE950\", \"LADE1050\", \"LADE1150\"];\nreturn commands.map(command => {\n  const charge = /^LADE/.test(command), restore = command === 'ZURUECK';\n  const enabled = charge || restore ? b.charge : command === 'START' ? b.start\n    : command === 'ENDE' ? b.end : command === 'RESET' ? b.reset : b.diagnostic;\n  const color = charge && v.chargeWatts === Number(command.slice(4)) ? 'green'\n    : charge ? 'blue' : restore ? 'amber' : ['ENDE','RESET'].includes(command) ? 'red' : 'slate';\n  const output = {enabled:enabled === true,ui_update:{class:'timi-btn timi-btn-'+color+' timi-eco-button'}};\n  if (command === 'RESET') output.ui_update.label = v.resetArmed ? 'NEUSTART BESTÄTIGEN' : 'NEUSTART (2×)';\n  return output;\n});",
+    "outputs": 30,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1120,
+    "y": 600,
+    "wires": [
+      [
+        "ecf2d00000000018"
+      ],
+      [
+        "ecf2d00000000019"
+      ],
+      [
+        "ecf2d0000000001a"
+      ],
+      [
+        "ecf2d0000000001b"
+      ],
+      [
+        "ecf2d0000000001c"
+      ],
+      [
+        "ecf2d0000000001d"
+      ],
+      [
+        "ecf2d0000000001e"
+      ],
+      [
+        "ecf2d0000000001f"
+      ],
+      [
+        "ecf2d00000000020"
+      ],
+      [
+        "ecf2d00000000021"
+      ],
+      [
+        "ecf2d00000000022"
+      ],
+      [
+        "ecf2d00000000023"
+      ],
+      [
+        "ecf2d00000000024"
+      ],
+      [
+        "ecf2d00000000025"
+      ],
+      [
+        "ecf2d00000000026"
+      ],
+      [
+        "ecf2d00000000027"
+      ],
+      [
+        "ecf2d00000000028"
+      ],
+      [
+        "ecf2d00000000029"
+      ],
+      [
+        "ecf2d0000000002a"
+      ],
+      [
+        "ecf1500000020096"
+      ],
+      [
+        "ecf15000000200fa"
+      ],
+      [
+        "ecf150000002015e"
+      ],
+      [
+        "ecf15000000201c2"
+      ],
+      [
+        "ecf1500000020226"
+      ],
+      [
+        "ecf150000002028a"
+      ],
+      [
+        "ecf15000000202ee"
+      ],
+      [
+        "ecf1500000020352"
+      ],
+      [
+        "ecf15000000203b6"
+      ],
+      [
+        "ecf150000002041a"
+      ],
+      [
+        "ecf150000002047e"
+      ]
+    ]
+  },
+  {
+    "id": "ecf2d00000000007",
+    "type": "link out",
+    "z": "ecf1400000000001",
+    "name": "EcoFlow · optionaler Systemstatus (WDOG filtern)",
+    "mode": "link",
+    "links": [],
+    "x": 1095,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "ecf2d0000000002b",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "UI · Alter aktualisieren (kein Alive)",
+    "props": [
+      {
+        "p": "ecoflowTick",
+        "v": "true",
+        "vt": "bool"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 230,
+    "y": 260,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf2d0000000002c",
+    "type": "status",
+    "z": "ecf1400000000001",
+    "name": "MQTT-Verbindung beobachten",
+    "scope": [
+      "ecf1400000000009"
+    ],
+    "x": 210,
+    "y": 310,
+    "wires": [
+      [
+        "ecf2d0000000002d"
+      ]
+    ]
+  },
+  {
+    "id": "ecf2d0000000002d",
+    "type": "change",
+    "z": "ecf1400000000001",
+    "name": "MQTT-Status markieren",
+    "rules": [
+      {
+        "t": "set",
+        "p": "ecoflowBroker",
+        "pt": "msg",
+        "to": "true",
+        "tot": "bool"
+      }
+    ],
+    "x": 470,
+    "y": 310,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf2d0000000002e",
+    "type": "ui-template",
+    "z": "ecf1400000000001",
+    "group": "",
+    "page": "ecf2d00000000001",
+    "ui": "",
+    "name": "EcoFlow · Seiten-CSS V1.0",
+    "order": 0,
+    "width": 0,
+    "height": 0,
+    "format": "/* ================================================================================\n ECOFLOW DASHBOARD 2 · SEITEN-CSS V1.0 | 26.11.2026 | TimiWho\n Ergaenzt die bestehende Universal-CSS. Nur diese neuen Komponenten gestalten.\n Gemeinsame Farben/Typografie aus --timi-* uebernehmen; keine globalen Aenderungen.\n================================================================================ */\n.timi-ecoflow-page { --eco-surface:var(--timi-surface-soft,#202d37); --eco-text:var(--timi-text,#e7eef4); --eco-muted:var(--timi-muted,#aebcc9); --eco-border:var(--timi-border,#32414d); color:var(--eco-text); }\n.timi-ecoflow-page .timi-group {border:1px solid var(--eco-border);border-radius:14px;}\n.timi-eco-header .nrdb-ui-text-value {font-size:var(--timi-header-font-size,17px)!important;font-weight:700;letter-spacing:.07em;text-align:center;text-transform:uppercase;}\n.timi-eco-status,.timi-eco-feedback,.timi-eco-help {width:100%;color:var(--eco-text);font-family:inherit;}\n.timi-eco-status-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}\n.timi-eco-pill {display:flex;flex-direction:column;gap:5px;justify-content:center;min-height:72px;padding:12px 10px;border:1px solid var(--eco-border);border-radius:11px;background:var(--eco-surface);text-align:center;overflow-wrap:anywhere;}\n.timi-eco-pill strong {font-size:1.02rem;line-height:1.35;font-weight:750;}\n.timi-eco-caption {font-size:.72rem;font-weight:650;letter-spacing:.06em;}\n.timi-eco-tone-green {background:var(--timi-green,#244b43);border-color:var(--timi-green-border,#77d4c2);color:var(--timi-green-border,#77d4c2);}\n.timi-eco-tone-red {background:var(--timi-red,#55343c);border-color:var(--timi-red-border,#eca1a7);color:var(--timi-red-border,#eca1a7);}\n.timi-eco-tone-amber {background:var(--timi-amber,#564832);border-color:var(--timi-amber-border,#f3c17b);color:var(--timi-amber-border,#f3c17b);}\n.timi-eco-tone-slate {background:var(--timi-slate,#34424e);border-color:var(--timi-slate-border,#93a8ba);color:var(--eco-muted);}\n.timi-eco-meta {margin:14px 0 0;font-size:.84rem;}\n.timi-eco-meta>div {display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--eco-border);}\n.timi-eco-meta dt {color:var(--eco-muted);}.timi-eco-meta dd {margin:0;text-align:right;overflow-wrap:anywhere;}\n.timi-eco-value .nrdb-ui-text {padding:7px 5px;border:1px solid var(--eco-border);border-radius:10px;background:var(--eco-surface);}\n.timi-eco-value .nrdb-ui-text-label {font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;color:var(--eco-muted);text-align:center;}\n.timi-eco-value .nrdb-ui-text-value {font-size:1.55rem;font-weight:730;text-align:center;}\n.timi-eco-button .v-btn,.v-btn.timi-eco-button {min-height:46px;border-radius:10px;font-weight:700;letter-spacing:.02em;font-size:.84rem;}\n.timi-eco-button .v-btn__content {white-space:normal;line-height:1.25;}\n.timi-eco-note {font-size:.86rem;line-height:1.5;color:var(--eco-muted);margin:10px 0;overflow-wrap:anywhere;}\n.timi-eco-details {border-top:1px solid var(--eco-border);padding-top:10px;margin-top:12px;font-size:.86rem;line-height:1.5;}\n.timi-eco-details summary {font-weight:650;letter-spacing:.04em;cursor:pointer;min-height:34px;color:var(--eco-text);}\n.timi-eco-details ol {padding-left:20px;}.timi-eco-details li {margin:8px 0;}\n.timi-eco-log {list-style:none;padding:0!important;max-height:260px;overflow:auto;}\n.timi-eco-log li {display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere;}\n.timi-eco-log time {font-size:.72rem;color:var(--eco-muted);}\n.timi-eco-update {display:block;padding:12px;border:1px solid var(--timi-blue-border,#78bce8);border-radius:10px;color:var(--timi-blue-border,#78bce8);text-decoration:none;text-align:center;font-weight:650;}\n@media (max-width:420px) {.timi-eco-pill{padding:10px 7px;}.timi-eco-pill strong{font-size:.88rem;}.timi-eco-caption{font-size:.66rem;}.timi-eco-meta{font-size:.77rem;}.timi-eco-value .nrdb-ui-text-value{font-size:1.4rem;}}\n\n/* Behinderte Bedienung auch unter der Universal-CSS deutlich anzeigen. */\n.timi-ecoflow-page .timi-eco-button button:disabled,.timi-ecoflow-page button.timi-eco-button:disabled {opacity:.38!important;filter:grayscale(.65);cursor:not-allowed;}\n.timi-eco-command-time {font-size:.7rem;line-height:1.3;}\n",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": false,
+    "templateScope": "page:style",
+    "className": "",
+    "x": 1450,
+    "y": 1570,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ecf2d0000000002f",
+    "type": "switch",
+    "z": "ecf1400000000001",
+    "name": "Debug · nur MQTT-Empfang, kein UI-Takt",
+    "property": "ecoflowSource",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "eq",
+        "v": "mqtt",
+        "vt": "str"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 1,
+    "x": 650,
+    "y": 180,
+    "wires": [
+      [
+        "ecf1400000000007"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1500000010096",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE150",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE150",
+    "payloadType": "str",
+    "x": 240,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf15000000100fa",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE250",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE250",
+    "payloadType": "str",
+    "x": 700,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf150000001015e",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE350",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE350",
+    "payloadType": "str",
+    "x": 470,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf15000000101c2",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE450",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE450",
+    "payloadType": "str",
+    "x": 240,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1500000010226",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE550",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE550",
+    "payloadType": "str",
+    "x": 700,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf150000001028a",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE650",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE650",
+    "payloadType": "str",
+    "x": 470,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf15000000102ee",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE750",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE750",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1090,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1500000010352",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE850",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE850",
+    "payloadType": "str",
+    "x": 700,
+    "y": 1090,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf15000000103b6",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE950",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE950",
+    "payloadType": "str",
+    "x": 470,
+    "y": 1160,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf150000001041a",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1050",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE1050",
+    "payloadType": "str",
+    "x": 240,
+    "y": 1230,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf150000001047e",
+    "type": "inject",
+    "z": "ecf1400000000001",
+    "name": "LADE1150",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "ecoflow/ui/command",
+    "payload": "LADE1150",
+    "payloadType": "str",
+    "x": 700,
+    "y": 1230,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1500000020096",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE150",
+    "order": 2,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 600,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 150 W · Firmware V1.4.9",
+    "label": "150 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE150",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf15000000200fa",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE250",
+    "order": 4,
+    "width": 2,
+    "height": 1,
+    "x": 1900,
+    "y": 600,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 250 W · Firmware V1.4.9",
+    "label": "250 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE250",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf150000002015e",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE350",
+    "order": 6,
+    "width": 2,
+    "height": 1,
+    "x": 1665,
+    "y": 670,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 350 W · Firmware V1.4.9",
+    "label": "350 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE350",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf15000000201c2",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE450",
+    "order": 8,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 740,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 450 W · Firmware V1.4.9",
+    "label": "450 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE450",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf1500000020226",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE550",
+    "order": 10,
+    "width": 2,
+    "height": 1,
+    "x": 1900,
+    "y": 740,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 550 W · Firmware V1.4.9",
+    "label": "550 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE550",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf150000002028a",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE650",
+    "order": 12,
+    "width": 2,
+    "height": 1,
+    "x": 1665,
+    "y": 810,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 650 W · Firmware V1.4.9",
+    "label": "650 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE650",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf15000000202ee",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE750",
+    "order": 14,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 750 W · Firmware V1.4.9",
+    "label": "750 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE750",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf1500000020352",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE850",
+    "order": 16,
+    "width": 2,
+    "height": 1,
+    "x": 1900,
+    "y": 880,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 850 W · Firmware V1.4.9",
+    "label": "850 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE850",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf15000000203b6",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE950",
+    "order": 18,
+    "width": 2,
+    "height": 1,
+    "x": 1665,
+    "y": 950,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 950 W · Firmware V1.4.9",
+    "label": "950 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE950",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf150000002041a",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE1050",
+    "order": 20,
+    "width": 2,
+    "height": 1,
+    "x": 1430,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 1050 W · Firmware V1.4.9",
+    "label": "1050 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE1050",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  },
+  {
+    "id": "ecf150000002047e",
+    "type": "ui-button",
+    "z": "ecf1400000000001",
+    "group": "ecf2d00000000004",
+    "name": "EcoFlow · LADE1150",
+    "order": 22,
+    "width": 2,
+    "height": 1,
+    "x": 1900,
+    "y": 1020,
+    "wires": [
+      [
+        "ecf1400000000003"
+      ]
+    ],
+    "emulateClick": false,
+    "tooltip": "Versuchswert 1150 W · Firmware V1.4.9",
+    "label": "1150 W",
+    "icon": "",
+    "iconPosition": "left",
+    "className": "timi-btn timi-eco-button",
+    "payload": "LADE1150",
+    "payloadType": "str",
+    "topic": "ecoflow/ui/command",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "color": "",
+    "bgcolor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false
+  }
+]

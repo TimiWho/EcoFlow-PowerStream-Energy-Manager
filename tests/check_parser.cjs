@@ -1,0 +1,35 @@
+const fs=require('fs'), assert=require('assert'), path=require('path');
+const root=path.resolve(__dirname,'..');
+const flowPath=path.join(root,'Software','NodeRed','Archiv','EcoFlow_MQTT_V1_4_Import.json');
+const flowData=JSON.parse(fs.readFileSync(flowPath));
+const parserCode=flowData.find(n=>n.type==='function'&&n.name==='EcoFlow · Parser V1.0').func;
+const func=new Function('msg','context','node',parserCode);
+const mem={};const ctx={get:k=>mem[k],set:(k,v)=>mem[k]=v};
+const node={status:()=>{}};
+const run=m=>func(m,ctx,node);
+const packet=(type,val,extra={})=>Object.assign({topic:'ecoflow/respond',payload:{type,device:'ecoflow',label:'EcoFlow DELTA 2 Max',status:'online',val}},extra);
+let r=run({ecoflowInit:true});assert(r[0]&&!r[0].reset);assert(!r[2]);
+r=run(packet('ACT',{soc:0,ac_input_w:0,ble_connected:true,pd_valid:true,ac_valid:true},{retain:true}));
+assert(!r[0]);assert.equal(r[1].bridge_status,'unknown');assert.equal(r[1].payload.ac_input_w,0);assert(!r[1].payload.pd_valid);
+r=run(packet('WDOG','online'));assert(r[0]);assert.equal(r[2].payload.status,'online');
+r=run(packet('ACT',{soc:6,ac_input_w:0,ble_connected:true,pd_valid:true,ac_valid:true}));assert(r[1].payload.ac_valid);
+r=run({ecoflowTimeout:true});assert.equal(r[2].payload.status,'offline');assert(!r[1].payload.ac_valid);
+r=run(packet('ACT',{soc:6,pd_valid:true,ac_valid:true},{retain:true}));assert(!r[0]);assert.equal(r[1].bridge_status,'offline');assert(!r[1].payload.pd_valid);
+r=run(packet('INFO','some help'));assert(!r[0]);assert(!r[1]);assert(r[2]);
+r=run({ecoflowInit:true});assert(!r[0].reset);assert.equal(r[1].bridge_status,'offline');assert(!r[2]);
+r=run(packet('ACT',{soc:6,ac_input_w:0,ble_connected:false,pd_valid:false,ac_valid:false}));assert.equal(r[1].bridge_status,'online');assert(!r[1].payload.ac_valid);
+let off=packet('WDOG','offline',{retain:true});off.payload.status='offline';r=run(off);assert(r[0].reset);assert.equal(r[2].payload.status,'offline');
+r=run(off);assert(!r[2]);
+r=run({topic:'other',payload:{type:'WDOG',device:'ecoflow',val:'online'}});assert.equal(r,null);
+r=run({topic:'ecoflow/respond',payload:'{broken'});assert.equal(r,null);
+r=run({topic:'ecoflow/respond',payload:{type:'WDOG',device:'different',val:'online'}});assert.equal(r,null);
+console.log('Parser-Pruefung erfolgreich: Deploy, Retain, Timeout, LWT, echte Nullwerte, BLE getrennt, INFO/HELP, falsche Pakete.');
+const flow=JSON.parse(fs.readFileSync(flowPath));
+const ids=new Set(flow.map(n=>n.id));assert.equal(ids.size,flow.length);
+for(const n of flow){for(const group of n.wires||[])for(const id of group)assert(ids.has(id));if(n.func)new Function('msg','context','node',n.func);if(n.type==='inject'&&n.payload)assert.equal(n.once,false);}
+assert.equal(flow.filter(n=>n.type==='mqtt in').length,1);assert.equal(flow.find(n=>n.type==='mqtt out').retain,'false');
+console.log('Flow-Struktur und Funktionssyntax erfolgreich geprueft.');
+
+const chargeButtons=flow.filter(n=>n.type==='inject'&&/^LADE/.test(n.payload||''));
+assert.deepEqual(chargeButtons.map(n=>Number(n.payload.slice(4))).sort((a,b)=>a-b),Array.from({length:22},(_,i)=>150+50*i));
+console.log('Alle 22 manuellen Ladebuttons von 150 bis 1200 W in 50-W-Schritten vorhanden.');

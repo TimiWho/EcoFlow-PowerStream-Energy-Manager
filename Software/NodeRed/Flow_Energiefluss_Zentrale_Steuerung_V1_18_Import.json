@@ -1,0 +1,2046 @@
+[
+  {
+    "id": "659d8ae0cdbadd1d",
+    "type": "tab",
+    "label": "PV-Überschuss · Zentrale Steuerung V1.18",
+    "disabled": false,
+    "info": "Live-Laderegelung mit gesonderter, befristeter Watt-Vorgabe. Freigabe erst im Dashboard.\n\nV1.3 · SSR2 PowerDose: gemeinsamer MQTT-Empfang für Laderegelung und Geräteüberwachung, zentraler MQTT-Schaltbefehl und ein Fronius-LinkIn.\n\nV1.4 · PV PowerDose: Zeitprogramm mit festen und astronomischen Schaltzeiten. Programm wird gespeichert und beim Start geladen.\n\nV1.5 · POWERDOSE AUS beendet die Automatik auch beim Warten auf PV-Überschuss oder das Zeitfenster.\n\nV1.6 · Zeitprogramm mit Bestätigung. PowerStream-Status im Live-Bereich. PV-Simulation mit PowerStream-Bedienung und Hilfe einklappbar.\n\nV1.7 · In Verbindungen wird auch das Alter der letzten gültigen Boiler-Rückmeldung angezeigt.\n\nV1.8 · Verständlichere Anzeigen. PV-Simulation mit einer klickbaren Überschrift und wiederhergestellter Hilfe. Testfreigabe über den gemeldeten PowerStream-Speichermodus.\n\nV1.9 · Die PV-Simulation klappt über ihre Überschrift ein und aus. Hilfe ist eine eigene Dashboard-Gruppe.\n\nV1.10 · Hand-EIN startet PowerStream im Speichermodus und EcoFlow bei 200 W. Im bestätigten Handbetrieb ist die Ladeleistung von 150 bis 1.200 W einstellbar.\n\nV1.11 · Die Automatik schaltet PowerStream nach Zeitfenster zwischen Speicher und Hausversorgung um. Die Live-Ansicht zeigt den EcoFlow-Akkustand.\n\nV1.12 · Ein automatischer Aufwachversuch je BigTimer-Zeitfenster, einstellbare Obergrenze für die automatische Ladeleistung und überarbeitete Übersicht.\n\nV1.13 · Dashboard Energiefluss mit zweizeiligen Leistungskacheln, mobiler Eingabe des Ladelimits mit Bestätigung und besser lesbaren Live-Beschriftungen.\n\nV1.14 · PowerDose AUS und Reglerstart stellen bestätigtes AUS und Speicher her. Handbetrieb bleibt bei ausstehendem Speicherwechsel verfügbar. Der Regler übernimmt den bestätigten BigTimer-Status auch nach einem separaten Deploy.\n\nV1.15 · Automatisches Aufwecken bei fehlendem Bluetooth erst nach zwei frischen Fronius-Messungen ab 250 W Netzüberschuss. Hand-EIN übernimmt auch während des Wartens.\n\nV1.18 · Flow-Version in der Hilfe. Laufende PV-Automatik mit 50 W Reserve und einem Toleranzbereich von 0 bis 100 W Netzeinspeisung. Erhöhungen nach zwei Fronius-Messungen, erneutes Regeln erst nach Bestätigung und neuem Messwert."
+  },
+  {
+    "id": "d96171baf532e830",
+    "type": "group",
+    "z": "659d8ae0cdbadd1d",
+    "name": "SSR2 PowerDose",
+    "style": {
+      "label": true
+    },
+    "nodes": [
+      "84f9bd63800495df",
+      "015c9a8a6ab9edd7",
+      "77d16c966e7325a6",
+      "c7324b165a84e830",
+      "1a924175b0e4804a",
+      "6027aa20ae055955",
+      "ecb6aaff2c55a759",
+      "10b1fb8b48028e27",
+      "569cf4b5e015e028",
+      "57ba14d335f14143",
+      "b1d3adb39ea2c7aa",
+      "782d5b445fd01acb",
+      "e41b0e0d076a8f1f",
+      "a186f0c9a84d5dd2",
+      "4776183751f3176b",
+      "2c7a725e4dfcb30e",
+      "0f6c36cc641889bb",
+      "fe7f8cd933a89a59"
+    ],
+    "x": 14,
+    "y": 759,
+    "w": 1332,
+    "h": 602
+  },
+  {
+    "id": "2d8e01f6cf036149",
+    "type": "group",
+    "z": "659d8ae0cdbadd1d",
+    "name": "PV-Überschuss · Zentrale Steuerung V1.18",
+    "style": {
+      "label": true
+    },
+    "nodes": [
+      "85b5159417a4f802",
+      "eeb34f62d4db14cf",
+      "0815b6857f75cc16",
+      "1bad80c708d9e6c4",
+      "33157d11c992617a",
+      "82250e7439b2f360",
+      "f015373b99f9b95a",
+      "d040e7e7df222b99",
+      "ee2d93aedc482e88",
+      "faf0f341f2c16975",
+      "51354037286e1a14",
+      "c070219c2a15c765",
+      "0cbde940f9be5887",
+      "5335b2514fa113e8",
+      "390220076cb9ec4e",
+      "6ee97bb1e9dfa986",
+      "c458a307d97bed24",
+      "546faa7a3445c7ba",
+      "9b29b0168e866925",
+      "79558c0d382445a7",
+      "ebe7e52ba9d089d6",
+      "28ab24e434e992ec",
+      "9b2526cd1c2efd32",
+      "7c1017d777d9b6be",
+      "35b5d061bd5fbfe2",
+      "3c924e655819abd2",
+      "e68bc1d33e19c16f",
+      "4a7aa95ca5fe716b",
+      "0e393aec05599bad",
+      "4294654c9ed5c53e",
+      "5289d7adaf7e3df3",
+      "b1f47233bd7bfe49",
+      "97db0cf487990a07",
+      "2d636c84d728f241",
+      "de8ceb13d8672f42",
+      "1309bf37c500409a",
+      "a8e0876e39d15b2f",
+      "f7a6e7fcc7568208",
+      "90153cd08d65e888",
+      "af34542c983ee0d2",
+      "d0b578c0a731a122",
+      "bc1acecd2e26fe58",
+      "cc546891373b09b5",
+      "0f42ebb5601fe248",
+      "a9acd06b725ce834",
+      "d45ee54db3e8f625",
+      "dbec0f100de12001",
+      "dbec0f100de12002"
+    ],
+    "x": 54,
+    "y": 19,
+    "w": 1552,
+    "h": 720.8235294117646
+  },
+  {
+    "id": "85b5159417a4f802",
+    "type": "comment",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "LIVE · AUTOMATIK ODER WATT-TEST",
+    "info": "Die Zentrale ist der einzige Node-RED-Schaltpfad für SSR2. Die Automatik nutzt die Freigabe vom Big Timer. Handbetrieb und befristeter Watt-Test haben eigene Bedienfreigaben.",
+    "x": 230,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "eeb34f62d4db14cf",
+    "type": "link in",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "Fronius · PowerFlow live",
+    "links": [
+      "961393b748ad0038"
+    ],
+    "x": 105,
+    "y": 120,
+    "wires": [
+      [
+        "0815b6857f75cc16"
+      ]
+    ]
+  },
+  {
+    "id": "0815b6857f75cc16",
+    "type": "change",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "Fronius-Rohdaten kennzeichnen",
+    "rules": [
+      {
+        "t": "set",
+        "p": "pvLiveFronius",
+        "pt": "msg",
+        "to": "true",
+        "tot": "bool"
+      }
+    ],
+    "x": 295,
+    "y": 120,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "1bad80c708d9e6c4",
+    "type": "mqtt in",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "EcoFlow · Rückmeldung",
+    "topic": "ecoflow/respond",
+    "qos": "0",
+    "datatype": "buffer",
+    "broker": "ecf1400000000002",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 190,
+    "y": 160,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "33157d11c992617a",
+    "type": "mqtt in",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "PowerStream · Rückmeldung",
+    "topic": "powerstream/respond",
+    "qos": "0",
+    "datatype": "buffer",
+    "broker": "7559df6e1d5a7707",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 200,
+    "y": 280,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "82250e7439b2f360",
+    "type": "inject",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "Zustand und Zeitgrenzen prüfen",
+    "props": [
+      {
+        "p": "pvLiveTick",
+        "v": "true",
+        "vt": "bool"
+      }
+    ],
+    "repeat": "2",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 240,
+    "y": 400,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "f015373b99f9b95a",
+    "type": "function",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "PV · EcoFlow-Laderegelung V1.12",
+    "func": "/* ==========================================================================\n * ECOFLOW · LIVE-LADEREGELUNG V1.12 | 28.11.2026 | TimiWho\n * Im Netzbetrieb und im ausdrücklich gestarteten Watt-Test gelten dieselben\n * Geräte-Rückmeldungen. Nach einem Start stellt der Flow AUS und Speicher her.\n * Ausgang 1: Dashboard/Debug. Ausgang 2: EcoFlow. Ausgang 3: PowerDose.\n * Ausgang 4: PowerStream-Modus. Boilerstatus dient der Budgetberechnung.\n * ========================================================================== */\nconst now = Date.now();\nconst START_W = 200, MIN_W = 150, MAX_W = 1200, STEP_W = 50;\nconst CHARGE_RESERVE_W = 50, EXPORT_BAND_MAX_W = 100, RAISE_PV_SAMPLES = 2;\nconst WAKE_START_W = START_W + 50;\nconst WAKE_PV_SAMPLES = 2;\nconst STARTUP_MS = 60000, STARTUP_DOSE_MS = 24000, STARTUP_PS_MS = 36000;\nconst AC_MS = 15000, DOSE_MS = 90000, GRID_MS = 60000;\nconst TIMER_STATUS_MS = 90000;\nconst COMMAND_MS = 16000, WAKE_MS = 45000, TEST_MS = 600000, AUTO_PS_RETRY_MS = 60000;\nconst fresh = (at, limit) => Number.isFinite(at) && at <= now && now - at <= limit;\n\n// Der Test-Tab besteht aus einer eigenen Gruppe. Hier lässt sich die Testfunktion zentral deaktivieren.\nconst TEST_ENABLED = true;\nconst nonnegative = w => Number.isFinite(w) && w >= 0;\nconst s = context.get(\"control\") || { mode: \"off\", phase: \"idle\", park: {}, note: \"Freigabe aus\", testW: 0 };\nif (s.autoWindowOpen == null) {\n    const timer = flow.get(\"energiefluss.timerGate\");\n    if (fresh(timer?.at, TIMER_STATUS_MS) && typeof timer.open === \"boolean\") s.autoWindowOpen = timer.open;\n}\nlet ecoCommand = null, doseCommand = null, psCommand = null;\nlet newGridSample = false;\nconst cmd = (topic, payload) => ({ topic, payload, qos: 0, retain: false });\nfunction setW(watts, manual = false) {\n    ecoCommand = cmd(\"ecoflow/action\", \"LADE\" + watts);\n    s.pending = { watts, at: now, manual };\n    s.lastWrite = now;\n}\nfunction setDose(on) {\n    doseCommand = cmd(\"ssr2/action\", on ? \"SSR2_EIN\" : \"SSR2_AUS\");\n    s.phase = on ? \"waitOn\" : \"waitOff\";\n    s.since = now;\n    if (!on) s.doseOffRevision = s.doseRevision ?? 0;\n}\nfunction shutDown(note, keepMode = false) {\n    if (!keepMode) s.mode = \"off\";\n    s.note = note;\n    if ([\"waitOn\", \"wake\", \"run\", \"reset200\"].includes(s.phase)) {\n        s.phase = \"reset200\";\n        s.since ??= now;\n        s.stopAt ??= now;\n    }\n}\nfunction watts(v) {\n    return Number.isInteger(v) && v >= 0 && v <= 10000 ? v : null;\n}\nconst validManualW = value => Number.isInteger(value) && value >= MIN_W && value <= MAX_W &&\n    (value - MIN_W) % STEP_W === 0;\nconst validChargeCap = value => validManualW(value) && value >= START_W;\nif (msg.topic === \"pv/live/ui/charge_cap\" && validChargeCap(msg.payload)) {\n    context.set(\"autoChargeCap\", msg.payload);\n}\nconst savedCap = context.get(\"autoChargeCap\");\nconst chargeCap = validChargeCap(savedCap) ? savedCap : MAX_W;\nif (msg.topic === \"control\" && [\"PV_ON\", \"PV_OFF\"].includes(msg.payload)) {\n    if (s.autoWindowOpen !== (msg.payload === \"PV_ON\")) s.autoPsAttempt = null;\n    if (msg.payload === \"PV_ON\" && s.autoWindowOpen !== true) {\n        s.autoWakeAttempted = false;\n        s.autoWakeFailure = null;\n        s.autoStorageConfirmed = false;\n    }\n    s.autoWindowOpen = msg.payload === \"PV_ON\";\n} else if (msg.pvLiveFronius === true) {\n    const p = msg.payload, site = p?.Body?.Data?.Site;\n    const code = p?.Head?.Status?.Code;\n    const sampleId = p?.Head?.Timestamp || msg._msgid || null;\n    const valid = (msg.statusCode == null || Number(msg.statusCode) === 200) &&\n        (code == null || Number(code) === 0) && Number.isFinite(site?.P_Grid) && nonnegative(site?.P_PV);\n    if (!valid) s.grid = null;\n    else if (sampleId === null || sampleId !== s.lastGridSampleId) {\n        s.lastGridSampleId = sampleId;\n        s.gridRevision = (s.gridRevision ?? 0) + 1;\n        s.grid = { at: now, net: -site.P_Grid, pv: site.P_PV };\n        newGridSample = true;\n    }\n} else if ([\"ecoflow/respond\", \"ssr2/respond\", \"powerstream/respond\", \"boiler2TimiWho/respond\"].includes(msg.topic)) {\n    if (msg.retain === true) return null;\n    let p = msg.payload;\n    if (Buffer.isBuffer(p)) p = p.toString(\"utf8\");\n    if (typeof p === \"string\") {\n        try { p = JSON.parse(p); } catch { return null; }\n    }\n    if (!p || p.device + \"/respond\" !== msg.topic) return null;\n    if (p.device === \"ssr2\") {\n        if ([\"offline\", \"reboot\"].includes(p.status)) s.dose = null;\n        else if (p.status === \"online\" && [\"ACT\", \"WDOG\"].includes(p.type)\n                && [\"SSR2_EIN\", \"SSR2_AUS\"].includes(p.val)) {\n            s.dose = { at: now, on: p.val === \"SSR2_EIN\" };\n            s.doseRevision = (s.doseRevision ?? 0) + 1;\n        }\n    } else if (p.device === \"boiler2TimiWho\") {\n        if ([\"offline\", \"reboot\"].includes(p.status)) s.boiler = null;\n        else if (p.status === \"online\" && [\"ACT\", \"WDOG\"].includes(p.type)\n            && typeof p.head === \"boolean\" && Array.isArray(p.ssr) && p.ssr.length === 3\n            && p.ssr.every(value => typeof value === \"boolean\")) {\n            s.boiler = { at: now, stages: p.head ? p.ssr.filter(Boolean).length : 0,\n                ready: p.head && p.fullPower !== true && p.event !== \"K2_HOT\" };\n        }\n    } else if (p.device === \"powerstream\") {\n        if ([\"offline\", \"reboot\"].includes(p.status)) { s.ps = null; s.psLink = null; }\n        else if (p.status === \"online\" && p.type === \"ACT\" && p.val) {\n            const v = p.val;\n            const mode = v.supply_priority === 1 || /^Speicher/i.test(v.supply_mode || \"\") ? \"SPEICHER\"\n                : v.supply_priority === 0 || /^Stromversorgung/i.test(v.supply_mode || \"\") ? \"VERSORGUNG\" : null;\n            s.psLink = v.ble_connected === true ? now : null;\n            s.ps = v.ble_connected === true && v.telemetry_valid === true && nonnegative(v.telemetry_age_s)\n                ? { at: now - v.telemetry_age_s * 1000, watts: nonnegative(v.ac_output_w) ? v.ac_output_w : null,\n                    mode, writable: v.supply_write === true } : null;\n        }\n    } else if ([\"offline\", \"reboot\"].includes(p.status)) { s.eco = null; s.ecoSoc = null; }\n    else if (p.status === \"online\" && p.type === \"ACT\" && p.val) {\n        const v = p.val;\n        if (v.ble_connected === true && v.pd_valid === true && nonnegative(v.soc) && v.soc <= 100) {\n            s.batteryFull = v.soc === 100;\n            s.ecoSoc = { percent:v.soc, at:now - (nonnegative(v.pd_age_s) ? v.pd_age_s * 1000 : 0) };\n        } else s.ecoSoc = null;\n        s.eco = v.ble_connected === true && v.ac_valid === true && nonnegative(v.ac_age_s) &&\n            nonnegative(v.ac_input_w) && nonnegative(v.charge_limit_w)\n            ? { at: now - (v.ac_age_s + 1) * 1000, ac: v.ac_input_w, target: v.charge_limit_w,\n                busy: nonnegative(v.pending_charge_w) } : null;\n    }\n}\nconst dose = fresh(s.dose?.at, DOSE_MS) ? s.dose.on : null;\nconst eco = fresh(s.eco?.at, AC_MS) ? s.eco : null;\nconst grid = fresh(s.grid?.at, GRID_MS) ? s.grid : null;\nconst ps = fresh(s.ps?.at, AC_MS) ? s.ps : null;\nconst psBle = fresh(s.psLink, AC_MS);\nconst feeding = ps && (ps.mode === \"VERSORGUNG\" || ps.watts > 20);\nconst boiler = fresh(s.boiler?.at, DOSE_MS) ? s.boiler : null;\nconst startingWithWake = () => (s.mode === \"manual\" || s.autoWakeActive === true) &&\n    [\"prepareStorage\", \"waitOn\", \"waitStorage200\"].includes(s.phase);\nconst manualActive = () => s.mode === \"manual\" && s.phase === \"idle\" && dose === true;\nconst storageReady = () => ps?.mode === \"SPEICHER\" && !feeding && !s.psChange;\nconst psBlocksStart = () => Boolean(s.psChange && !s.psChange.park);\nconst manualStartAllowed = () => s.phase === \"idle\" && !psBlocksStart() &&\n    (s.mode === \"off\" || s.mode === \"manual\" || (s.mode === \"auto\" && dose === false));\n\nfunction requestPark() {\n    s.mode = \"off\";\n    s.park ??= {};\n    s.parkConfirmed = null;\n    s.park.doseFailed = false;\n    s.autoWakeActive = false;\n    s.startupStorageRequested = false;\n    if (s.psChange?.mode === \"SPEICHER\") s.psChange.park = true;\n    else if (s.psChange && s.psChange.sentAt == null) s.psChange = null;\n    if (s.pending?.manual) s.pending.manual = false;\n    if (s.phase === \"waitOff\" || s.phase === \"reset200\") return;\n    if (s.phase === \"waitOn\" && dose !== true) {\n        // Ein bereits gesendetes EIN kann noch eintreffen. AUS erneut bestätigen lassen.\n        s.pending = null;\n        s.stopRetry = false;\n        setDose(false);\n        s.note = \"Warte auf Bestätigung PowerDose AUS.\";\n        return;\n    }\n    s.phase = \"idle\";\n}\n\nfunction clearStartupStorageRequest() {\n    if (s.psChange?.startup) s.psChange = null;\n    s.startupStorageRequested = false;\n}\nfunction abortStartup(reason, keepAuto = true) {\n    const autoWake = s.autoWakeActive === true;\n    clearStartupStorageRequest();\n    s.pending = null;\n    s.autoWakeActive = false;\n    if (!autoWake || !keepAuto) s.mode = \"off\";\n    if (dose !== false || s.phase === \"waitOn\") {\n        setDose(false);\n        if (autoWake) s.autoWakeWaitingForOff = true;\n    } else s.phase = \"idle\";\n    s.note = (autoWake ? \"Aufwecken beendet. \" : \"Handstart beendet. \") + reason;\n    if (autoWake && keepAuto && s.autoWindowOpen === true) s.autoWakeFailure = s.note;\n}\nfunction prepareStartupStorage() {\n    if (storageReady()) return true;\n    if (s.startupStorageRequested && !s.psChange && ps?.mode !== \"SPEICHER\") {\n        abortStartup(\"PowerStream hat den Speichermodus nicht bestätigt.\");\n        return false;\n    }\n    if (ps?.mode === \"VERSORGUNG\" && !s.psChange) {\n        if (!ps.writable) {\n            abortStartup(\"PowerStream-Speichermodus lässt sich nicht einstellen.\");\n            return false;\n        }\n        s.startupStorageRequested = true;\n        s.psChange = {mode:\"SPEICHER\", at:now, startup:true};\n    }\n    s.note = \"Warte auf PowerStream im Speichermodus.\";\n    return false;\n}\nconst priorityInput = msg.topic === \"pv/live/ui/priority\" ? msg.payload\n    : msg.pvLiveAction === \"priority\" ? msg.payload?.priority : null;\nconst priority = [\"boiler\", \"eco\"].includes(priorityInput) ? priorityInput : context.get(\"livePriority\") || \"eco\";\ncontext.set(\"livePriority\", priority);\nlet request = msg.pvLiveAction;\nif (typeof msg.topic === \"string\" && msg.topic.startsWith(\"pv/live/ui/\")) {\n    const action = msg.topic.slice(\"pv/live/ui/\".length);\n    if (action === \"draft\") {\n        const value = watts(msg.payload);\n        if (value !== null) s.draft = value;\n    } else if (action === \"manual_watts\") {\n        request = action;\n    } else if (action === \"priority\") {\n        // Der aktuelle Befehl ist bereits oben als Auswahl eingelesen.\n    } else if ([\"auto\", \"test\", \"stop\", \"manual_on\", \"manual_off\", \"SPEICHER\", \"VERSORGUNG\"].includes(action)) {\n        request = action === \"test\" && s.mode === \"test\" ? \"watts\" :\n            [\"SPEICHER\", \"VERSORGUNG\"].includes(action) ? \"ps\" : action;\n        msg.payload = { watts: s.draft ?? 200, mode: action };\n    }\n}\nif (!TEST_ENABLED && [\"test\", \"watts\"].includes(request)) {\n    request = null;\n    s.note = \"Der Live-Test ist deaktiviert.\";\n}\nif (request === \"manual_on\") {\n    if (!manualStartAllowed()) {\n        s.note = \"Zuerst die laufende Regelung beenden.\";\n    } else if (dose === null) {\n        s.note = \"Warte auf die PowerDose-Rückmeldung.\";\n    } else {\n        s.park = null;\n        s.parkConfirmed = null;\n        if (s.psChange?.park) {\n            s.psChange.park = false;\n            s.psChange.startup = true;\n        }\n        s.mode = \"manual\";\n        s.phase = \"prepareStorage\";\n        s.since = now;\n        s.startupStorageRequested = false;\n        s.pending = null;\n        s.note = \"Handstart angefordert. PowerStream auf Speicher, EcoFlow auf 200 W.\";\n    }\n} else if (request === \"manual_off\") {\n    requestPark();\n} else if (request === \"stop\" && startingWithWake()) {\n    abortStartup(\"PowerDose AUS angefordert.\", false);\n} else if (request === \"stop\") {\n    if (s.psChange && !s.psChange.sentAt) s.psChange = null;\n    shutDown(\"Beenden angefordert\");\n} else if (request === \"ps\" && [\"SPEICHER\", \"VERSORGUNG\"].includes(msg.payload?.mode)) {\n    const mode = msg.payload.mode;\n    if (!ps?.mode) s.psNote = \"Warte auf einen aktuellen BLE-Modus.\";\n    else if (!ps.writable) s.psNote = \"PowerStream-Firmware V0.1.14 für die Modustasten erforderlich.\";\n    else if (s.psChange) s.psNote = \"Ein Moduswechsel läuft bereits.\";\n    else if (ps.mode === mode) s.psNote = \"Modus bereits aktiv.\";\n    else {\n        s.park = null;\n        s.parkConfirmed = null;\n        if (mode === \"VERSORGUNG\" && startingWithWake()) abortStartup(\"Wechsel zur Hausversorgung.\", false);\n        if (s.mode === \"auto\" && (mode === \"VERSORGUNG\" || s.autoWindowOpen === false)) {\n            shutDown(\"Automatik für manuellen Moduswechsel beendet.\");\n        }\n        s.psChange = { mode, at: now };\n        s.psNote = \"Moduswechsel angefordert.\";\n        if (mode === \"VERSORGUNG\") {\n            if (s.mode === \"manual\" && dose === true && s.phase === \"idle\") s.phase = \"run\";\n            shutDown(\"Laden für Hausversorgung beenden\");\n        }\n    }\n}\nelse if (request === \"auto\" || request === \"test\") {\n    const testW = watts(msg.payload?.watts);\n    if (psBlocksStart() || (request === \"test\" && s.psChange)) s.note = \"Warte auf den PowerStream-Moduswechsel\";\n    else if (s.phase !== \"idle\" || dose !== false) s.note = \"Start erst bei gemeldeter PowerDose AUS\";\n    else if (request === \"test\" && (testW === null || ps?.mode !== \"SPEICHER\")) {\n        s.note = \"Für den Test sind ein gültiger Wattwert und die Meldung SPEICHER vom PowerStream nötig.\";\n    } else if (request === \"test\" && feeding) s.note = \"PowerStream ist im Versorgungsbetrieb. In der App auf Speicher stellen.\";\n    else {\n        s.park = null;\n        s.parkConfirmed = null;\n        s.mode = request;\n        if (request === \"auto\") s.autoPsAttempt = null;\n        s.testW = request === \"test\" ? testW : 0;\n        s.testUntil = request === \"test\" ? now + TEST_MS : 0;\n        s.note = \"Freigabe aktiv\";\n    }\n} else if (request === \"watts\" && s.mode === \"test\" && watts(msg.payload?.watts) !== null) {\n    s.testW = msg.payload.watts;\n}\nif (s.mode === \"test\" && now >= s.testUntil) shutDown(\"Watt-Test abgelaufen\");\nif (s.autoWakeActive && s.autoWindowOpen !== true) {\n    abortStartup(\"BigTimer-Zeitfenster geschlossen.\");\n} else if (s.mode === \"auto\" && !s.autoWakeActive) {\n    if ([\"waitOn\", \"wake\", \"run\"].includes(s.phase)) {\n        if (s.autoWindowOpen !== true) shutDown(\"BigTimer-Freigabe beendet\", true);\n        else if (feeding) shutDown(\"PowerStream meldet Hausversorgung\", true);\n    }\n} else if (s.mode !== \"off\" && feeding && !startingWithWake()) {\n    if (manualActive()) s.phase = \"run\";\n    shutDown(\"PowerStream meldet Hausversorgung\");\n}\nconst autoProfile = s.mode === \"auto\" && typeof s.autoWindowOpen === \"boolean\"\n    ? (s.autoWindowOpen ? \"SPEICHER\" : \"VERSORGUNG\") : null;\nif (s.psChange?.automatic && !s.psChange.sentAt && s.psChange.mode !== autoProfile) s.psChange = null;\nif (autoProfile === \"SPEICHER\" && storageReady()) s.autoStorageConfirmed = true;\nconst canAutoWake = autoProfile === \"SPEICHER\" && s.phase === \"idle\" && dose === false &&\n    !s.autoStorageConfirmed && !psBle && !s.psChange && !s.autoWakeAttempted && !s.autoWakeFailure;\n// Ausschließlich neue Fronius-Messungen zählen. Für die Aufwachfreigabe gilt der\n// gemessene Netzsaldo mit 50 W Reserve über der normalen Einschaltgrenze.\nif (!canAutoWake || !grid || grid.net < WAKE_START_W) {\n    s.wakePv = null;\n} else if (newGridSample) {\n    const count = fresh(s.wakePv?.at, GRID_MS) ? s.wakePv.count : 0;\n    s.wakePv = { at: now, count: count + 1 };\n}\nlet available = null;\nif (s.mode === \"test\") available = s.testW;\nif (s.mode === \"auto\" && s.autoWindowOpen === true && grid) {\n    // Der reale Netzsaldo enthält auch Verbraucher und ggf. AC vom PowerStream.\n    // Ohne aktuelle PowerStream-Daten wird ein Start in der Automatik ausgesetzt.\n    available = ps?.mode === \"SPEICHER\" && !feeding && !s.psChange && nonnegative(ps.watts)\n        ? Math.min(grid.pv, grid.net + (eco?.ac ?? 0) - ps.watts) : null;\n}\nconst gross = available;\nlet boilerReserve = 0;\nif (available !== null && priority === \"boiler\" && boiler?.ready) {\n    const extraStages = Math.min(3 - boiler.stages, Math.max(0, Math.floor((available - 500) / 1500)));\n    boilerReserve = Math.min(Math.max(0, available), extraStages * 1500 + (extraStages || boiler.stages ? 500 : 0));\n    available -= boilerReserve;\n}\nlet target = null;\nif (s.pending?.manual && (!manualActive() || now - s.pending.at >= STARTUP_DOSE_MS)) {\n    if (manualActive()) s.note = \"EcoFlow hat den neuen Sollwert nicht bestätigt.\";\n    s.pending = null;\n}\nif (s.pending && eco && eco.at >= s.pending.at - 1000 && eco.target === s.pending.watts && !eco.busy) {\n    if (s.pending.manual) s.note = s.pending.watts + \" W von EcoFlow bestätigt.\";\n    if (s.phase === \"run\" && s.mode === \"auto\") s.regulateAfterGrid = s.gridRevision ?? 0;\n    s.pending = null;\n}\nif (request === \"manual_watts\" && manualActive()) {\n    if (!validManualW(msg.payload)) s.note = \"Bitte \" + MIN_W + \"–\" + MAX_W + \" W in \" + STEP_W + \"-W-Schritten eingeben.\";\n    else if (!eco || !storageReady() || eco.busy || s.pending) s.note = \"Warte auf die Gerätefreigabe.\";\n    else if (eco.target === msg.payload) s.note = msg.payload + \" W sind bereits eingestellt.\";\n    else {\n        setW(msg.payload, true);\n        s.note = \"Warte auf Bestätigung von \" + msg.payload + \" W.\";\n    }\n}\n\nif (s.park && s.phase === \"idle\" && dose === true && !s.park.doseFailed) {\n    s.phase = \"reset200\";\n    s.stopAt = now;\n    s.stopRetry = false;\n    s.note = \"Vor dem Abschalten auf 200 W zurücksetzen.\";\n}\n\nif (s.phase !== \"run\" || s.mode !== \"auto\") s.highExport = null;\n\nswitch (s.phase) {\ncase \"idle\":\n    if (s.mode === \"manual\") {\n        if (dose === false) { s.mode = \"off\"; s.note = \"PowerDose AUS\"; }\n        break;\n    }\n    if (s.mode === \"off\") {\n        if (s.park) {\n            if (dose !== false) {\n                s.note = s.park.doseFailed ? \"PowerDose AUS nicht bestätigt. Gerät manuell prüfen.\"\n                    : \"Warte auf aktuelle PowerDose-Rückmeldung.\";\n            }\n        } else if (dose === true) {\n            s.note = \"PowerDose EIN außerhalb der Regelung. Der gespeicherte EcoFlow-Sollwert gilt.\";\n        } else if (s.parkConfirmed) {\n            if (dose === null || !ps?.mode) s.note = \"Automatik aus. Rückmeldung für AUS oder Speicher fehlt.\";\n            else if (!storageReady()) s.note = \"Automatik aus. PowerStream meldet wieder Hausabgabe.\";\n            else s.note = s.parkConfirmed;\n        }\n        break;\n    }\n    if (dose === true) {\n        s.mode = \"off\";\n        s.note = \"Manuelles EIN erkannt. Die Ladefreigabe der Regelung ist aus.\";\n        break;\n    }\n    if (dose !== false) { s.note = \"Warte auf PowerDose AUS\"; break; }\n    if (s.mode === \"auto\" && s.autoWindowOpen !== true) {\n        s.note = s.autoWindowOpen === false ? \"Außerhalb des BigTimer-Zeitfensters\" : \"Warte auf BigTimer-Freigabe\";\n        break;\n    }\n    if (s.mode === \"auto\" && s.autoWakeFailure) {\n        s.note = s.autoWakeFailure;\n        break;\n    }\n    if (canAutoWake) {\n        const count = fresh(s.wakePv?.at, GRID_MS) ? s.wakePv.count : 0;\n        if (count < WAKE_PV_SAMPLES) {\n            s.note = grid ? \"Aufwecken wartet auf \" + WAKE_PV_SAMPLES + \" Fronius-Messungen ab \"\n                + WAKE_START_W + \" W (\" + count + \"/\" + WAKE_PV_SAMPLES + \").\"\n                : \"Aufwecken wartet auf aktuelle Fronius-Messungen.\";\n            break;\n        }\n        s.autoWakeAttempted = true;\n        s.autoWakeActive = true;\n        s.startupStorageRequested = false;\n        s.pending = null;\n        s.startupDeadline = now + STARTUP_MS;\n        setDose(true);\n        s.note = \"PowerStream-Bluetooth fehlt. PowerDose weckt das System einmalig.\";\n        break;\n    }\n    if (s.batteryFull) { s.note = \"Akku voll\"; break; }\n    if (available === null) { s.note = \"Warte auf Fronius und PowerStream\"; break; }\n    if (available >= START_W) {\n        s.pending = null;\n        setDose(true);\n        s.note = \"Warte auf PowerDose EIN\";\n    } else s.note = \"Warte auf mindestens 200 W\";\n    break;\ncase \"prepareStorage\":\n    if (now - s.since >= STARTUP_MS || dose === null) {\n        abortStartup(\"Gerätefreigabe fehlt.\");\n        break;\n    }\n    // Ist BLE noch aus, kann die PowerDose das Aufwachen ermöglichen.\n    if ((ps?.mode || feeding) && !prepareStartupStorage()) break;\n    s.startupDeadline = now + STARTUP_MS;\n    if (dose === false) {\n        setDose(true);\n        s.note = \"Warte auf PowerDose EIN.\";\n    } else {\n        s.phase = \"waitStorage200\";\n        s.since = now;\n    }\n    break;\ncase \"waitOn\":\n    if (startingWithWake() && (now - s.since >= STARTUP_DOSE_MS || now >= s.startupDeadline)) {\n        abortStartup(\"PowerDose EIN nicht rechtzeitig bestätigt.\");\n    } else if (dose === true) {\n        const wake = startingWithWake();\n        s.phase = wake ? \"waitStorage200\" : \"wake\";\n        s.since = now;\n        s.note = wake ? \"Warte auf Speichermodus und 200 W.\" : \"Warte auf EcoFlow und 200 W\";\n    } else if (!startingWithWake() && now - s.since >= COMMAND_MS) shutDown(\"PowerDose EIN nicht bestätigt\");\n    break;\ncase \"waitStorage200\":\n    if (dose === false || now >= s.startupDeadline) {\n        abortStartup(\"Speicherbetrieb oder 200 W nicht bestätigt.\");\n        break;\n    }\n    if (dose !== true || !prepareStartupStorage()) break;\n    s.note = \"Speichermodus bestätigt. Warte auf 200 W.\";\n    if (eco && eco.at >= s.since - 1000 && eco.target === START_W && !eco.busy && !s.pending) {\n        clearStartupStorageRequest();\n        if (s.autoWakeActive) {\n            s.autoWakeActive = false;\n            s.phase = \"run\";\n            s.since = now;\n            s.regulateAfterGrid = s.gridRevision ?? 0;\n            if (available === null || available < START_W || s.batteryFull) {\n                setDose(false);\n                s.autoWakeWaitingForOff = true;\n                s.note = \"Speicherbetrieb bestätigt. PowerDose AUS bis zur Ladefreigabe.\";\n            } else s.note = \"Speicherbetrieb und 200 W nach Aufwecken bestätigt.\";\n        } else {\n            s.phase = \"idle\";\n            s.note = \"Handbetrieb aktiv. Speichermodus und 200 W bestätigt.\";\n        }\n    } else if (eco && !eco.busy && !s.pending) setW(START_W);\n    break;\ncase \"wake\":\n    if (dose === false) { shutDown(\"PowerDose wurde ausgeschaltet\"); break; }\n    if (available === null || available < START_W || s.batteryFull) { shutDown(\"Start abgebrochen\", true); break; }\n    if (eco && eco.at >= s.since - 1000 && eco.target === START_W && !eco.busy && !s.pending) {\n        s.phase = \"run\";\n        s.since = now;\n        s.regulateAfterGrid = s.gridRevision ?? 0;\n        s.note = \"200 W zum Start bestätigt\";\n    } else if (now - s.since >= WAKE_MS) shutDown(\"EcoFlow-Start nicht bestätigt\");\n    else if (eco && !eco.busy && !s.pending) setW(START_W);\n    break;\ncase \"run\": {\n    if (dose !== true) { shutDown(\"PowerDose wurde ausgeschaltet oder ist nicht erreichbar\"); break; }\n    if (!eco || available === null) { shutDown(\"Live-Messwerte fehlen\"); break; }\n    const auto = s.mode === \"auto\";\n    const canEvaluatePv = !auto || (!s.pending && (s.gridRevision ?? 0) > (s.regulateAfterGrid ?? 0));\n    if (s.batteryFull || (canEvaluatePv && available < MIN_W)) {\n        shutDown(s.batteryFull ? \"Akku voll\" : \"Überschuss zu gering\", true);\n        break;\n    }\n    if (s.pending && now - s.pending.at >= COMMAND_MS) { shutDown(\"Lade-Sollwert nicht bestätigt\"); break; }\n    if (auto) {\n        if (!canEvaluatePv || grid.net <= EXPORT_BAND_MAX_W) {\n            s.highExport = null;\n        } else if (newGridSample) {\n            const count = fresh(s.highExport?.at, GRID_MS) ? s.highExport.count : 0;\n            s.highExport = { at: now, count: Math.min(count + 1, RAISE_PV_SAMPLES) };\n        }\n\n        const reservedTarget = Math.max(MIN_W, Math.floor((available - CHARGE_RESERVE_W) / STEP_W) * STEP_W);\n        // Explizites Ladelimit und Boiler-Vorrang bleiben auch innerhalb des Toleranzbereichs wirksam.\n        const ceiling = boilerReserve > 0 ? Math.min(chargeCap, reservedTarget) : chargeCap;\n        target = Math.min(eco.target, ceiling);\n        if (canEvaluatePv && grid.net < 0) {\n            target = Math.min(target, reservedTarget);\n        } else if (canEvaluatePv && fresh(s.highExport?.at, GRID_MS) &&\n                s.highExport.count >= RAISE_PV_SAMPLES && reservedTarget > eco.target) {\n            target = Math.min(chargeCap, reservedTarget);\n        }\n        if (!canEvaluatePv) target = s.pending?.watts ?? eco.target;\n    } else {\n        target = Math.min(MAX_W, Math.floor(available / STEP_W) * STEP_W);\n    }\n    s.note = \"Laden mit \" + target + \" W Sollwert\";\n    if (target !== eco.target && !eco.busy && !s.pending && now - (s.lastWrite ?? s.since) >= 5000) {\n        setW(target);\n        s.highExport = null;\n    }\n    break;\n}\ncase \"reset200\":\n    target = START_W;\n    if (dose === false && s.dose.at >= s.stopAt) {\n        if (s.park) s.park.resetUnconfirmed = true;\n        if (autoProfile !== \"VERSORGUNG\") s.mode = \"off\";\n        s.phase = \"idle\";\n        s.pending = null;\n        s.stopAt = null;\n        s.note = \"PowerDose ist bereits aus. 200 W vor AUS waren nicht verifizierbar.\";\n        break;\n    }\n    if (eco && eco.target === START_W && !eco.busy && !s.pending) {\n        setDose(false);\n        s.note = \"200 W bestätigt. Warte auf PowerDose AUS.\";\n    } else if (now - s.stopAt >= 2 * COMMAND_MS) {\n        setDose(false);\n        if (s.park) s.park.resetUnconfirmed = true;\n        if (autoProfile !== \"VERSORGUNG\") s.mode = \"off\";\n        s.note = \"PowerDose AUS angefordert. 200 W waren nicht bestätigbar.\";\n    } else if (eco && !eco.busy && (!s.pending || now - s.pending.at >= COMMAND_MS)) {\n        setW(START_W);\n        s.note = \"200 W vor dem Abschalten anfordern\";\n    }\n    break;\ncase \"waitOff\":\n    if (dose === false && (!(s.park || s.autoWakeWaitingForOff) || s.doseRevision > s.doseOffRevision)) {\n        s.phase = \"idle\";\n        s.pending = null;\n        s.stopAt = null;\n        s.stopRetry = false;\n        s.autoWakeWaitingForOff = false;\n    } else if (now - s.since >= COMMAND_MS) {\n        if (!s.stopRetry) { s.stopRetry = true; setDose(false); }\n        else {\n            s.mode = \"off\";\n            s.phase = \"idle\";\n            if (s.park) s.park.doseFailed = true;\n            s.autoWakeWaitingForOff = false;\n            s.note = \"PowerDose AUS nicht bestätigt. Gerät manuell prüfen.\";\n        }\n    }\n    break;\n}\n\n// Das Zeitprogramm wählt das Profil. Ein Wechsel wartet immer auf bestätigtes AUS.\nif (autoProfile && dose === false && s.phase === \"idle\" && !s.psChange && ps?.mode &&\n        !(autoProfile === \"SPEICHER\" && s.autoWakeFailure) &&\n        ps.mode !== autoProfile && ps.writable &&\n        (s.autoPsAttempt?.mode !== autoProfile || now - s.autoPsAttempt.at >= AUTO_PS_RETRY_MS)) {\n    s.autoPsAttempt = {mode:autoProfile, at:now};\n    s.psChange = {mode:autoProfile, at:now, automatic:true};\n    s.psNote = \"Automatischer Moduswechsel angefordert.\";\n}\nif (s.park && dose === false && s.phase === \"idle\") {\n    if (storageReady()) {\n        s.note = \"Automatik aus. PowerDose AUS und Speicher bestätigt.\";\n        if (s.park.resetUnconfirmed) s.note += \" 200 W waren vor AUS nicht bestätigbar.\";\n        s.parkConfirmed = s.note;\n        s.park = null;\n    } else if (!ps?.mode) {\n        s.note = psBle ? \"Speicherwechsel ausstehend. Warte auf eine aktuelle PowerStream-Modusmeldung.\"\n            : \"Speicherwechsel ausstehend. Warte auf PowerStream-Bluetooth.\";\n    } else if (ps.mode === \"SPEICHER\" && feeding) {\n        s.note = \"PowerStream meldet Speicher. Warte auf Ende der Hausabgabe.\";\n    } else if (ps.mode !== \"SPEICHER\" && !ps.writable) {\n        s.note = \"Speicherwechsel ausstehend. PowerStream erlaubt keinen Moduswechsel.\";\n    } else {\n        s.note = \"Speicherwechsel ausstehend. PowerDose ist AUS.\";\n        if (ps.mode === \"VERSORGUNG\" && !s.psChange &&\n                (s.park.psAttemptAt == null || now - s.park.psAttemptAt >= AUTO_PS_RETRY_MS)) {\n            s.park.psAttemptAt = now;\n            s.psChange = { mode: \"SPEICHER\", at: now, park: true };\n        }\n    }\n}\nconst change = s.psChange;\nif (change) {\n    if (change.sentAt && ps?.mode === change.mode && ps.at >= change.sentAt - 1000) {\n        s.psNote = \"PowerStream bestätigt \" + change.mode;\n        s.psChange = null;\n    } else if ((!ps?.mode || !ps.writable) && !(s.park && change.sentAt && change.mode === \"VERSORGUNG\")) {\n        s.psNote = \"Moduswechsel ohne aktuelle BLE-Rückmeldung beendet. Erneut auslösen.\";\n        s.psChange = null;\n    } else if (now - (change.sentAt ?? change.at) >= (change.sentAt ? (change.startup ? STARTUP_PS_MS : 24000) : 70000)) {\n        s.psNote = \"Moduswechsel nicht bestätigt.\";\n        s.psChange = null;\n    } else if (!change.sentAt) {\n        if (change.mode === \"VERSORGUNG\" && (dose !== false || s.phase !== \"idle\")) {\n            s.psNote = \"Warte auf PowerDose AUS für den Versorgungsmodus.\";\n        } else {\n            psCommand = cmd(\"powerstream/action\", change.mode);\n            change.sentAt = now;\n            s.psNote = \"Gesendet. Warte auf den gemeldeten Modus.\";\n        }\n    }\n}\nif (s.mode === \"auto\" && autoProfile === \"VERSORGUNG\" && s.phase === \"idle\" && dose === false) {\n    if (!ps?.mode) s.note = \"Zeitfenster geschlossen. Warte auf PowerStream-Bluetooth.\";\n    else if (ps.mode === \"VERSORGUNG\") s.note = \"Zeitfenster geschlossen. Hausversorgung aktiv.\";\n    else if (!ps.writable) s.note = \"Zeitfenster geschlossen. PowerStream erlaubt keinen Moduswechsel.\";\n    else s.note = change ? \"Zeitfenster geschlossen. Wechsel auf Hausversorgung läuft.\"\n        : \"Zeitfenster geschlossen. Warte auf Hausversorgung.\";\n}\ncontext.set(\"control\", s);\nreturn [{ topic: \"pv/live/anzeige\", payload: {\n    mode: s.mode, phase: s.phase, note: s.note, testW: s.testW,\n    remaining: s.mode === \"test\" ? Math.max(0, Math.ceil((s.testUntil - now) / 1000)) : null,\n    dose, realNet: grid?.net ?? null, available, gross, priority, boilerReserve,\n    boilerReady: boiler?.ready ?? null, boilerAge: boiler ? now - boiler.at : null,\n    target, actual: eco?.ac ?? null, applied: eco?.target ?? null,\n    ecoSoc: fresh(s.ecoSoc?.at, AC_MS) ? s.ecoSoc.percent : null,\n    psMode: ps?.mode ?? null, psWritable: ps?.writable === true, psW: ps?.watts ?? null,\n    psPending: !!s.psChange, psBlocksStart: psBlocksStart(), parkPending: Boolean(s.park),\n    canManualStart: dose !== null && manualStartAllowed(),\n    psNote: s.psNote ?? \"\", psBle, ecoBle: Boolean(eco),\n    realPv: grid?.pv ?? null, gridAge: grid ? now - grid.at : null, doseAge: dose === null ? null : now - s.dose.at,\n    draft: s.draft ?? 200,\n    chargeLimit: { current: chargeCap, min: START_W, max: MAX_W, step: STEP_W },\n    manualPower: {\n        active: manualActive(), starting: s.mode === \"manual\" && startingWithWake(),\n        ready: manualActive() && storageReady() && Boolean(eco) && !eco.busy && !s.pending,\n        ecoReady: Boolean(eco), storageReady: storageReady(), pending: s.pending?.manual === true,\n        min: MIN_W, max: MAX_W, step: STEP_W,\n        current: validManualW(eco?.target) ? eco.target : START_W,\n        note: s.note\n    }\n} }, ecoCommand, doseCommand, psCommand];\n",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "context.set(\"control\", null);",
+    "finalize": "",
+    "libs": [],
+    "x": 640,
+    "y": 140,
+    "wires": [
+      [
+        "90153cd08d65e888",
+        "d040e7e7df222b99"
+      ],
+      [
+        "ee2d93aedc482e88"
+      ],
+      [
+        "a186f0c9a84d5dd2"
+      ],
+      [
+        "faf0f341f2c16975"
+      ]
+    ]
+  },
+  {
+    "id": "d040e7e7df222b99",
+    "type": "debug",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "PV · Live-Auswertung",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 620,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "ee2d93aedc482e88",
+    "type": "mqtt out",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "EcoFlow · Ladebefehl",
+    "topic": "ecoflow/action",
+    "qos": "0",
+    "retain": "false",
+    "broker": "ecf1400000000002",
+    "x": 620,
+    "y": 600,
+    "wires": []
+  },
+  {
+    "id": "a186f0c9a84d5dd2",
+    "type": "mqtt out",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "PowerDose · Schaltbefehl",
+    "topic": "ssr2/action",
+    "qos": "0",
+    "retain": "false",
+    "broker": "9c36d15.7333e3",
+    "x": 930,
+    "y": 1080,
+    "wires": []
+  },
+  {
+    "id": "faf0f341f2c16975",
+    "type": "mqtt out",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "PowerStream · Modusbefehl",
+    "topic": "powerstream/action",
+    "qos": "0",
+    "retain": "false",
+    "broker": "7559df6e1d5a7707",
+    "x": 640,
+    "y": 540,
+    "wires": []
+  },
+  {
+    "id": "51354037286e1a14",
+    "type": "mqtt in",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "Boiler · Rückmeldung",
+    "topic": "boiler2TimiWho/respond",
+    "qos": "0",
+    "datatype": "buffer",
+    "broker": "9c36d15.7333e3",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 340,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "c070219c2a15c765",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "name": "BETRIEBSART",
+    "x": 1000,
+    "y": 420,
+    "wires": [
+      []
+    ],
+    "page": "",
+    "ui": "",
+    "format": "<template>\n  <div class=\"timi-pv-indicator\" :class=\"'timi-pv-indicator--' + tone\">\n    <span>BETRIEBSART</span>\n    <span class=\"timi-pv-indicator__value\">{{ value }}</span>\n  </div>\n</template>\n<script>\nexport default {\n  computed: {\n    v() { return this.msg?.payload || {} },\n    value() { return this.v.modeLabel || '—' },\n    tone() { return ({ auto: 'green', manual: 'blue', test: 'amber' })[this.v.mode] || 'muted' }\n  }\n}\n</script>\n",
+    "templateScope": "local",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true
+  },
+  {
+    "id": "0cbde940f9be5887",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "order": 3,
+    "width": 3,
+    "height": 2,
+    "name": "NETZLEISTUNG",
+    "x": 1030,
+    "y": 454.11764705882354,
+    "wires": [
+      []
+    ],
+    "page": "",
+    "ui": "",
+    "format": "<template>\n  <div class=\"timi-pv-indicator timi-pv-power-card\" :class=\"'timi-pv-indicator--' + tone\">\n    <div class=\"timi-pv-power-card__title\">\n      <v-icon :icon=\"icon\" aria-hidden=\"true\"></v-icon><span>Netzleistung</span>\n    </div>\n    <div class=\"timi-pv-power-card__reading\">\n      <strong>{{ value }}</strong>\n      <span v-if=\"detail\">{{ detail }}</span>\n    </div>\n  </div>\n</template>\n<script>\nexport default {\n  computed: {\n    v() { return this.msg?.payload || {} },\n    value() { return this.v.gridLabel || '—' },\n    tone() { const w = this.v.realNet; return w > 0 ? 'green' : w < 0 ? 'red' : 'muted' },\n    icon() { const w = this.v.realNet; return 'mdi-transmission-tower' + (w > 0 ? '-export' : w < 0 ? '-import' : '') },\n    detail() { const w = this.v.realNet; return w > 0 ? 'Einspeisung' : w < 0 ? 'Bezug' : '' }\n  }\n}\n</script>\n",
+    "templateScope": "local",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true
+  },
+  {
+    "id": "5335b2514fa113e8",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "order": 4,
+    "width": 3,
+    "height": 2,
+    "name": "SOLARLEISTUNG",
+    "x": 1030,
+    "y": 488.2352941176471,
+    "wires": [
+      []
+    ],
+    "page": "",
+    "ui": "",
+    "format": "<template>\n  <div class=\"timi-pv-indicator timi-pv-power-card\" :class=\"'timi-pv-indicator--' + tone\">\n    <div class=\"timi-pv-power-card__title\">\n      <v-icon :icon=\"icon\" aria-hidden=\"true\"></v-icon><span>Solarleistung</span>\n    </div>\n    <div class=\"timi-pv-power-card__reading\">\n      <strong>{{ value }}</strong>\n      <span v-if=\"detail\">{{ detail }}</span>\n    </div>\n  </div>\n</template>\n<script>\nexport default {\n  computed: {\n    v() { return this.msg?.payload || {} },\n    value() { return this.v.pvLabel || '—' },\n    tone() { return this.v.realPv > 0 ? 'amber' : 'muted' },\n    icon() { return 'mdi-solar-power-variant' },\n    detail() { return '' }\n  }\n}\n</script>\n",
+    "templateScope": "local",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true
+  },
+  {
+    "id": "390220076cb9ec4e",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "order": 5,
+    "width": 3,
+    "height": 2,
+    "name": "ÜBERSCHUSS FÜR ECOFLOW",
+    "label": "ÜBERSCHUSS FÜR ECOFLOW",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-pv-metric",
+    "value": "payload.ecoBudgetLabel",
+    "valueType": "msg",
+    "x": 1040,
+    "y": 522.3529411764706,
+    "wires": []
+  },
+  {
+    "id": "6ee97bb1e9dfa986",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "order": 6,
+    "width": 3,
+    "height": 2,
+    "name": "FÜR BOILER RESERVIERT",
+    "label": "FÜR BOILER RESERVIERT",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-pv-metric",
+    "value": "payload.boilerLabel",
+    "valueType": "msg",
+    "x": 1030,
+    "y": 556.4705882352941,
+    "wires": []
+  },
+  {
+    "id": "c458a307d97bed24",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "order": 9,
+    "width": 6,
+    "height": 1,
+    "name": "LETZTE MELDUNGEN",
+    "label": "LETZTE MELDUNGEN",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text timi-pv-note timi-pv-connections",
+    "value": "payload.connections",
+    "valueType": "msg",
+    "x": 1030,
+    "y": 590.5882352941177,
+    "wires": []
+  },
+  {
+    "id": "546faa7a3445c7ba",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "4a8915571692b5d9",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "name": "LADESTECKDOSE",
+    "label": "LADESTECKDOSE",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-header timi-header-main",
+    "value": "payload.doseLabel",
+    "valueType": "msg",
+    "x": 1020,
+    "y": 624.7058823529412,
+    "wires": []
+  },
+  {
+    "id": "9b29b0168e866925",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "1f20ecf00300000d",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "name": "EcoFlow Bluetooth",
+    "label": "EcoFlow Bluetooth",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text",
+    "value": "payload.ecoBle",
+    "valueType": "msg",
+    "x": 1020,
+    "y": 658.8235294117648,
+    "wires": []
+  },
+  {
+    "id": "d45ee54db3e8f625",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "1f20ecf00300000d",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "name": "Akkustand EcoFlow",
+    "label": "Akkustand EcoFlow",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text",
+    "value": "payload.ecoSocLabel",
+    "valueType": "msg",
+    "x": 1040,
+    "y": 730,
+    "wires": []
+  },
+  {
+    "id": "79558c0d382445a7",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "1f20ecf00300000d",
+    "order": 6,
+    "width": 6,
+    "height": 1,
+    "name": "Eingestellte Ladeleistung",
+    "label": "Eingestellte Ladeleistung",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text",
+    "value": "payload.appliedLabel",
+    "valueType": "msg",
+    "x": 1030,
+    "y": 692.9411764705883,
+    "wires": []
+  },
+  {
+    "id": "ebe7e52ba9d089d6",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "1f20ecf00300000d",
+    "order": 7,
+    "width": 6,
+    "height": 1,
+    "name": "Aktuelle Ladeleistung",
+    "label": "Aktuelle Ladeleistung",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text",
+    "value": "payload.actualLabel",
+    "valueType": "msg",
+    "x": 1280,
+    "y": 420,
+    "wires": []
+  },
+  {
+    "id": "28ab24e434e992ec",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "1f20ecf00300000d",
+    "order": 8,
+    "width": 6,
+    "height": 1,
+    "name": "Ladestatus",
+    "label": "Ladestatus",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text",
+    "value": "payload.note",
+    "valueType": "msg",
+    "x": 1280,
+    "y": 460,
+    "wires": []
+  },
+  {
+    "id": "9b2526cd1c2efd32",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "1f20ecf00300000d",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "name": "PowerStream Bluetooth",
+    "label": "PowerStream Bluetooth",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text",
+    "value": "payload.psBle",
+    "valueType": "msg",
+    "x": 1300,
+    "y": 494.11764705882354,
+    "wires": []
+  },
+  {
+    "id": "7c1017d777d9b6be",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "1f20ecf00300000d",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "name": "PowerStream-Modus",
+    "label": "PowerStream-Modus",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text",
+    "value": "payload.psLabel",
+    "valueType": "msg",
+    "x": 1310,
+    "y": 528.2352941176471,
+    "wires": []
+  },
+  {
+    "id": "35b5d061bd5fbfe2",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "order": 8,
+    "width": 3,
+    "height": 2,
+    "name": "LEISTUNG INS HAUS",
+    "label": "LEISTUNG INS HAUS",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-pv-metric",
+    "value": "payload.psWattsLabel",
+    "valueType": "msg",
+    "x": 1270,
+    "y": 562.3529411764706,
+    "wires": []
+  },
+  {
+    "id": "3c924e655819abd2",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "order": 9,
+    "width": 3,
+    "height": 2,
+    "name": "STATUS MODUSWECHSEL",
+    "label": "STATUS MODUSWECHSEL",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-pv-metric timi-pv-metric--status",
+    "value": "payload.psHint",
+    "valueType": "msg",
+    "x": 1290,
+    "y": 596.4705882352941,
+    "wires": []
+  },
+  {
+    "id": "e68bc1d33e19c16f",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "order": 2,
+    "width": 3,
+    "height": 2,
+    "name": "SIMULATION",
+    "label": "SIMULATION",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-pv-metric timi-pv-metric--status",
+    "value": "payload.testLabel",
+    "valueType": "msg",
+    "x": 1270,
+    "y": 630.5882352941177,
+    "wires": []
+  },
+  {
+    "id": "4a7aa95ca5fe716b",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "order": 3,
+    "width": 3,
+    "height": 2,
+    "name": "NETZLEISTUNG GEMESSEN",
+    "label": "NETZLEISTUNG GEMESSEN",
+    "layout": "col-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-pv-metric",
+    "value": "payload.gridLabel",
+    "valueType": "msg",
+    "x": 1320,
+    "y": 664.7058823529412,
+    "wires": []
+  },
+  {
+    "id": "0e393aec05599bad",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "order": 7,
+    "width": 6,
+    "height": 1,
+    "name": "TESTSTATUS",
+    "label": "TESTSTATUS",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text timi-pv-note",
+    "value": "payload.note",
+    "valueType": "msg",
+    "x": 1280,
+    "y": 698.8235294117646,
+    "wires": []
+  },
+  {
+    "id": "4294654c9ed5c53e",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "name": "PV-Überschuss · Prioritäten",
+    "order": 7,
+    "width": 6,
+    "height": 0,
+    "x": 1280,
+    "y": 80,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ],
+    "page": "",
+    "ui": "",
+    "format": "<template>\n  <div class=\"timi-d2 timi-template-container\">\n    <fieldset class=\"timi-pv-priorities\">\n      <legend>Priorität für PV-Überschuss</legend>\n      <div class=\"timi-pv-priorities__list\">\n        <button v-for=\"(device, index) in ordered\" :key=\"device.value\" type=\"button\"\n          class=\"timi-native-btn\" :aria-pressed=\"index === 0\" @click=\"select(device.value)\">\n          <span class=\"timi-pv-priorities__rank\" :aria-label=\"'Priorität ' + (index + 1)\">{{ index + 1 }}</span>\n          {{ device.label }}\n        </button>\n      </div>\n    </fieldset>\n  </div>\n</template>\n<script>\nexport default {\n  data() {\n    return { devices: [{ value: 'eco', label: 'EcoFlow' }, { value: 'boiler', label: 'Boilerheizung' }] }\n  },\n  computed: {\n    ordered() { return this.msg?.payload === 'boiler' ? [...this.devices].reverse() : this.devices }\n  },\n  methods: {\n    select(value) {\n      if (value !== this.ordered[0].value) this.send({ topic: 'pv/live/ui/priority', payload: value })\n    }\n  }\n}\n</script>\n",
+    "templateScope": "local",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true
+  },
+  {
+    "id": "5289d7adaf7e3df3",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "page": "",
+    "ui": "",
+    "name": "Test-Überschuss (W)",
+    "order": 4,
+    "width": 6,
+    "height": "0",
+    "format": "<template>\n  <div class=\"timi-d2 timi-template-container timi-pv-settings\">\n    <form @submit.prevent=\"commit\">\n      <div class=\"timi-pv-settings__fields\">\n        <label class=\"timi-pv-settings__field\">\n          <span>Überschuss für den Test (W)</span>\n          <input ref=\"watts\" type=\"text\" inputmode=\"numeric\" autocomplete=\"off\"\n            v-model=\"watts\" @focus=\"focused = true\" @blur=\"finish\">\n        </label>\n      </div>\n      <div v-if=\"notice\" class=\"timi-pv-settings__actions\"><span role=\"status\">{{ notice }}</span></div>\n    </form>\n  </div>\n</template>\n<script>\nexport default {\n  data() { return { watts: '', focused: false, lastSent: null, notice: '' } },\n  watch: {\n    msg: { immediate: true, handler(message) {\n      const value = message?.payload\n      if (!Number.isInteger(value) || value < 0 || value > 10000) return\n      this.lastSent = value\n      if (!this.focused) this.watts = String(value)\n    } }\n  },\n  methods: {\n    finish() { this.focused = false; this.commit() },\n    commit() {\n      const input = this.watts.trim()\n      const value = Number(input)\n      if (!/^\\d+$/.test(input) || value > 10000) {\n        this.notice = '0–10.000 W eingeben. Der zuletzt gültige Wert bleibt aktiv.'\n        return\n      }\n      this.notice = ''\n      this.watts = String(value)\n      if (value === this.lastSent) return\n      this.lastSent = value\n      this.send({ topic: 'pv/live/ui/draft', payload: value })\n    }\n  }\n}\n</script>\n",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 1360,
+    "y": 160,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "b1f47233bd7bfe49",
+    "type": "ui-button",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "4a8915571692b5d9",
+    "name": "POWERDOSE AUTOMATIK",
+    "label": "AUTOMATIK",
+    "order": 5,
+    "width": 2,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "",
+    "className": "timi-btn timi-btn-green",
+    "icon": "mdi-solar-power-variant",
+    "iconPosition": "left",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "pv/live/ui/auto",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false,
+    "x": 1320,
+    "y": 200,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "97db0cf487990a07",
+    "type": "ui-button",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "4a8915571692b5d9",
+    "name": "POWERDOSE AUS",
+    "label": "POWERDOSE AUS",
+    "order": 4,
+    "width": 2,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "",
+    "className": "timi-btn timi-btn-red",
+    "icon": "mdi-power-plug-off",
+    "iconPosition": "left",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "pv/live/ui/manual_off",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false,
+    "x": 1300,
+    "y": 240,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "2d636c84d728f241",
+    "type": "ui-button",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "name": "AUF SPEICHER UMSCHALTEN",
+    "label": "AUF SPEICHER UMSCHALTEN",
+    "order": 10,
+    "width": 3,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "",
+    "className": "timi-btn timi-btn-blue timi-pv-button",
+    "icon": "mdi-battery-charging",
+    "iconPosition": "left",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "pv/live/ui/SPEICHER",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false,
+    "x": 1300,
+    "y": 280,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "de8ceb13d8672f42",
+    "type": "ui-button",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "name": "AUF HAUSVERSORGUNG UMSCHALTEN",
+    "label": "AUF HAUSVERSORGUNG UMSCHALTEN",
+    "order": 11,
+    "width": 3,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "",
+    "className": "timi-btn timi-btn-purple timi-pv-button",
+    "icon": "mdi-home-lightning-bolt-outline",
+    "iconPosition": "left",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "pv/live/ui/VERSORGUNG",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false,
+    "x": 1330,
+    "y": 320,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "1309bf37c500409a",
+    "type": "ui-button",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "name": "TEST STARTEN / WERT SETZEN",
+    "label": "TEST STARTEN / WERT SETZEN",
+    "order": 5,
+    "width": 3,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "",
+    "className": "timi-btn timi-btn-amber timi-pv-button",
+    "icon": "mdi-flask-outline",
+    "iconPosition": "left",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "pv/live/ui/test",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false,
+    "x": 1380,
+    "y": 360,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "a8e0876e39d15b2f",
+    "type": "ui-button",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "name": "TEST BEENDEN",
+    "label": "TEST BEENDEN",
+    "order": 6,
+    "width": 3,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "",
+    "className": "timi-btn timi-btn-red timi-pv-button",
+    "icon": "mdi-stop-circle-outline",
+    "iconPosition": "left",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "pv/live/ui/stop",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false,
+    "x": 610,
+    "y": 400,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "f7a6e7fcc7568208",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "page": "",
+    "ui": "",
+    "name": "Energiefluss und Überschussverteilung",
+    "order": 10,
+    "width": 6,
+    "height": 0,
+    "format": "<template>\n  <div class=\"timi-pv-flow\">\n    <div class=\"timi-pv-flow__row\" :class=\"{ 'timi-pv-flow__row--on': charging }\">\n      <span><v-icon icon=\"mdi-solar-power-variant\"></v-icon> PV / Netz</span>\n      <span class=\"timi-pv-flow__arrow\"><v-icon icon=\"mdi-arrow-right\"></v-icon> {{ charging ? w(v.actual) : '—' }}</span>\n      <span><v-icon :icon=\"charging ? 'mdi-battery-charging' : 'mdi-battery-outline'\"></v-icon> EcoFlow lädt</span>\n    </div>\n    <div class=\"timi-pv-flow__row timi-pv-flow__row--supply\" :class=\"{ 'timi-pv-flow__row--on': supplying }\">\n      <span><v-icon :icon=\"supplying ? 'mdi-battery-minus-outline' : 'mdi-battery-outline'\"></v-icon> EcoFlow</span>\n      <span class=\"timi-pv-flow__arrow\"><v-icon icon=\"mdi-arrow-right\"></v-icon> {{ w(v.psW) }}</span>\n      <span><v-icon icon=\"mdi-home-lightning-bolt-outline\"></v-icon> Hausversorgung</span>\n    </div>\n    <div v-if=\"v.gross > 0\" class=\"timi-pv-flow__split\" aria-label=\"Überschussaufteilung\">\n      <div><span>EcoFlow {{ w(v.available) }}</span><span>Boiler {{ w(v.boilerReserve) }}</span></div>\n      <div class=\"timi-pv-band\"><span :style=\"{width: portion(v.available)}\"></span><span :style=\"{width: portion(v.boilerReserve)}\"></span></div>\n    </div>\n  </div>\n</template>\n<script>\nexport default {\n computed: {\n   v() { return this.msg?.payload || {}; },\n   charging() { return this.v.dose === true && this.v.actual > 0; },\n   supplying() { return this.v.psMode === 'VERSORGUNG' && this.v.psW > 0; }\n },\n methods: {\n   w(v) { return Number.isFinite(v) ? Math.round(v).toLocaleString('de-AT') + ' W' : '—'; },\n   portion(v) { return Math.min(100, Math.max(0, v || 0) / this.v.gross * 100) + '%'; }\n }\n};\n</script>\n<style>\n.timi-pv-flow {display:grid;gap:.5rem}\n.timi-pv-flow__row {display:grid;grid-template-columns:minmax(5rem,1fr) auto minmax(6rem,1fr);align-items:center;gap:.35rem;min-height:42px;padding:.45rem;border:1px solid var(--timi-border,#32414d);border-radius:10px;color:var(--timi-muted,#aebcc9);text-align:center}\n.timi-pv-flow__row span {display:grid;justify-items:center;font-size:.81em}\n.timi-pv-flow__row .v-icon {font-size:21px}\n.timi-pv-flow__row--on {\n  border-color:var(--timi-green-border,#61d5a9);color:var(--timi-green-border,#61d5a9);\n  background:#183831\n}\n.timi-pv-flow__row--supply {min-height:58px}\n.timi-pv-flow__row--supply .v-icon {font-size:26px}\n.timi-pv-flow__row--supply.timi-pv-flow__row--on {\n  border-color:#d8a8ff;color:#f1ddff;background:#3e2850\n}\n.timi-pv-flow__row--supply.timi-pv-flow__row--on .v-icon {color:#d8a8ff}\n.timi-pv-flow__arrow {font-weight:700}\n.timi-pv-flow__split > div:first-child {display:flex;justify-content:space-between;gap:.5rem;margin-bottom:.2rem}\n.timi-pv-band {display:flex;height:.65rem;overflow:hidden;border-radius:10px;background:var(--timi-border)}\n.timi-pv-band span:first-child {background:var(--timi-blue-border)}\n.timi-pv-band span:nth-child(2) {background:var(--timi-amber-border)}\n</style>\n",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "x": 990,
+    "y": 80,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "dbec0f100de12001",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "page": "",
+    "ui": "",
+    "name": "Maximale Ladeleistung · Automatik",
+    "order": 8,
+    "width": 6,
+    "height": 0,
+    "format": "<template>\n  <div class=\"timi-d2 timi-template-container timi-pv-settings timi-pv-charge-cap\">\n    <form @submit.prevent=\"commit\">\n      <div class=\"timi-pv-settings__fields\">\n        <label class=\"timi-pv-settings__field timi-pv-charge-cap__field\">\n          <span>Maximale Ladeleistung · Automatik (W)</span>\n          <input type=\"text\" inputmode=\"numeric\" autocomplete=\"off\"\n            :value=\"draft\" @input=\"edit($event.target.value)\"\n            :disabled=\"state.current == null\" :aria-invalid=\"dirty && draft !== '' && !valid\">\n        </label>\n        <small v-if=\"state.min != null\" class=\"timi-pv-charge-cap__range\">\n          {{ format(state.min) }}–{{ format(state.max) }} W in {{ state.step }}-W-Schritten\n        </small>\n      </div>\n      <div class=\"timi-pv-settings__actions\">\n        <button type=\"submit\" class=\"timi-native-btn\"\n          :disabled=\"!valid || pending !== null || watts === state.current\">Limit übernehmen</button>\n        <span class=\"timi-pv-charge-cap__result\"\n          :class=\"{ 'timi-pv-charge-cap__result--confirmed': confirmed }\" role=\"status\">{{ status }}</span>\n      </div>\n    </form>\n  </div>\n</template>\n<script>\nexport default {\n  data() { return { draft: '', dirty: false, pending: null, confirmed: false, failed: false } },\n  computed: {\n    state() { return this.msg?.payload?.chargeLimit || {} },\n    watts() { return /^[0-9]+$/.test(this.draft) ? Number(this.draft) : NaN },\n    valid() {\n      const { min, max, step } = this.state\n      return Number.isInteger(this.watts) && this.watts >= min && this.watts <= max && (this.watts - min) % step === 0\n    },\n    status() {\n      if (this.pending !== null) return 'Warte auf Bestätigung …'\n      if (this.failed) return 'Limit wurde nicht bestätigt.'\n      if (this.dirty && this.draft !== '' && !this.valid) return 'Bitte einen Wert in 50-W-Schritten eingeben.'\n      if (this.confirmed) return '✓ ' + this.format(this.state.current) + ' W übernommen'\n      return Number.isInteger(this.state.current) ? 'Aktives Limit: ' + this.format(this.state.current) + ' W' : ''\n    }\n  },\n  watch: {\n    state: { immediate: true, handler(state, previous) {\n      if (!Number.isInteger(state.current)) return\n      if (this.pending?.watts === state.current) {\n        this.pending = null\n        this.confirmed = !this.dirty\n      } else if (this.pending && Date.now() - this.pending.at >= 5000) {\n        this.pending = null\n        this.failed = true\n        this.dirty = true\n      } else if (state.current !== previous?.current) {\n        this.confirmed = false\n      }\n      if (!this.dirty) this.draft = String(state.current)\n    } }\n  },\n  methods: {\n    format(value) { return value.toLocaleString('de-AT') },\n    edit(value) {\n      this.draft = value.trim()\n      this.dirty = true\n      this.confirmed = false\n      this.failed = false\n    },\n    commit() {\n      if (!this.valid || this.watts === this.state.current || this.pending !== null) return\n      this.pending = { watts: this.watts, at: Date.now() }\n      this.dirty = false\n      this.failed = false\n      this.send({ topic: 'pv/live/ui/charge_cap', payload: this.pending.watts })\n    }\n  }\n}\n</script>\n",
+    "storeOutMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "x": 1390,
+    "y": 120,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ],
+    "passthru": false
+  },
+  {
+    "id": "dbec0f100de12002",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "1f20ecf00300000d",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "name": "Abgabe ins Haus",
+    "label": "Abgabe ins Haus",
+    "layout": "row-spread",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-text",
+    "value": "payload.psWattsLabel",
+    "valueType": "msg",
+    "x": 1430,
+    "y": 734,
+    "wires": []
+  },
+  {
+    "id": "90153cd08d65e888",
+    "type": "function",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "name": "PV · Native Dashboard-Anzeigen und Freigaben",
+    "func": "/* ==========================================================================\n * PV-ÜBERSCHUSS · DASHBOARD-AUSGABEN\n * An native Anzeigen, Eingaben und Tasten. Eingabewerte werden nur bei\n * Änderungen geschrieben, damit laufende Eingaben am Handy bestehen bleiben.\n * ========================================================================== */\nconst v = msg.payload;\nconst w = v => Number.isFinite(v) ? Math.round(v).toLocaleString(\"de-AT\") + \" W\" : \"—\";\nconst connection = age => Number.isFinite(age) ? \"OK\" : \"NOK\";\nconst modeLabel = v.mode === \"test\" ? \"LIVE-TEST\" : v.mode === \"auto\" ? \"PV-AUTOMATIK\" : v.mode === \"manual\" ? \"HAND EIN\"\n    : v.parkPending ? \"AUS ANGEFORDERT\" : \"AUS\";\nconst doseLabel = v.dose === true ? \"EIN\" : v.dose === false ? \"AUS\" : \"warte auf MQTT\";\nconst psLabel = v.psMode === \"SPEICHER\" ? \"Speicher\" : v.psMode === \"VERSORGUNG\" ? \"Versorgung\" : \"—\";\nconst canStart = v.dose === false && v.phase === \"idle\" && v.mode === \"off\" && !v.psBlocksStart;\nconst canStop = v.mode !== \"off\" || v.phase !== \"idle\" || v.dose !== false || v.parkPending || v.psMode === \"VERSORGUNG\";\nconst canSwitch = v.psWritable && v.psMode && !v.psPending;\nconst view = { payload: { ...v, modeLabel, doseLabel, psLabel, gridLabel: w(v.realNet), pvLabel: w(v.realPv),\n    ecoBudgetLabel: w(v.available), boilerLabel: v.boilerReady === null ? \"Status fehlt\" : w(v.boilerReserve),\n    connections: \"Fronius: \" + connection(v.gridAge) + \" · PowerDose: \" + connection(v.doseAge)\n        + \" · Boiler: \" + connection(v.boilerAge),\n    ecoBle: v.ecoBle ? \"Verbunden\" : \"Warte auf aktuelle EcoFlow-Daten\",\n    ecoSocLabel: Number.isFinite(v.ecoSoc) ? Math.round(v.ecoSoc) + \" %\" : \"—\",\n    psBle: v.psBle ? \"Verbunden\" : \"Nicht verbunden\",\n    appliedLabel: w(v.applied), actualLabel: w(v.actual), psWattsLabel: w(v.psW),\n    psHint: v.psNote || (v.psMode && !v.psWritable ? \"Modustasten ab Firmware V0.1.14\" : \"—\"),\n    testLabel: v.mode === \"test\" ? w(v.testW) + \" · noch \" + v.remaining + \" s\" : \"AUS\" } };\nconst old = context.get(\"controls\") || {};\nconst changed = (key, value) => old[key] === value ? null : { payload: value };\nconst settings = [changed(\"priority\", v.priority), changed(\"draft\", v.draft)];\ncontext.set(\"controls\", { priority:v.priority, draft:v.draft });\nreturn [view, ...settings,\n    {enabled: !!canStart}, {enabled: canStop},\n    {enabled: !!canSwitch}, {enabled: !!canSwitch},\n    {enabled: v.mode === \"test\" || (canStart && !v.psPending && v.psMode === \"SPEICHER\")},\n    {enabled: v.mode === \"test\"},\n    {enabled: v.canManualStart},\n    {payload: v.manualPower}];\n",
+    "outputs": 11,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 680,
+    "y": 280,
+    "wires": [
+      [
+        "c070219c2a15c765",
+        "0cbde940f9be5887",
+        "5335b2514fa113e8",
+        "390220076cb9ec4e",
+        "6ee97bb1e9dfa986",
+        "c458a307d97bed24",
+        "546faa7a3445c7ba",
+        "9b29b0168e866925",
+        "79558c0d382445a7",
+        "ebe7e52ba9d089d6",
+        "28ab24e434e992ec",
+        "9b2526cd1c2efd32",
+        "7c1017d777d9b6be",
+        "35b5d061bd5fbfe2",
+        "3c924e655819abd2",
+        "e68bc1d33e19c16f",
+        "4a7aa95ca5fe716b",
+        "0e393aec05599bad",
+        "f7a6e7fcc7568208",
+        "d45ee54db3e8f625",
+        "dbec0f100de12001",
+        "dbec0f100de12002"
+      ],
+      [
+        "4294654c9ed5c53e"
+      ],
+      [
+        "5289d7adaf7e3df3"
+      ],
+      [
+        "b1f47233bd7bfe49"
+      ],
+      [
+        "97db0cf487990a07"
+      ],
+      [
+        "2d636c84d728f241"
+      ],
+      [
+        "de8ceb13d8672f42"
+      ],
+      [
+        "1309bf37c500409a"
+      ],
+      [
+        "a8e0876e39d15b2f"
+      ],
+      [
+        "af34542c983ee0d2"
+      ],
+      [
+        "a9acd06b725ce834"
+      ]
+    ]
+  },
+  {
+    "id": "af34542c983ee0d2",
+    "type": "ui-button",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "4a8915571692b5d9",
+    "name": "POWERDOSE EIN",
+    "label": "POWERDOSE EIN",
+    "order": 3,
+    "width": 2,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "",
+    "className": "timi-btn timi-btn-blue",
+    "icon": "mdi-power-plug",
+    "iconPosition": "left",
+    "payload": "",
+    "payloadType": "str",
+    "topic": "pv/live/ui/manual_on",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "enablePointerup": false,
+    "x": 610,
+    "y": 440,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "d0b578c0a731a122",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "",
+    "page": "7f7a6fbfa987df88",
+    "ui": "",
+    "name": "PV · Seiten-CSS · EcoFlow-Stil",
+    "order": 0,
+    "width": 0,
+    "height": 0,
+    "format": "/* ==========================================================================\n * PV-ÜBERSCHUSS · GRUPPEN UND MESSWERTKARTEN\n * An EcoFlow Test angelehnt. Alle Regeln sind auf diese Dashboard-Seite begrenzt.\n * ========================================================================== */\n.timi-pv-panel-page {\n  --pv-card-surface:var(--timi-surface-soft,#202d37);\n  --pv-card-text:var(--timi-text,#e7eef4);\n  --pv-card-muted:var(--timi-muted,#aebcc9);\n  --pv-card-border:var(--timi-border,#32414d);\n}\n.timi-pv-panel-page .timi-pv-panel {border:1px solid var(--pv-card-border);border-radius:14px}\n.timi-pv-panel-page .timi-pv-panel-header .nrdb-ui-text-value {\n  font-size:var(--timi-header-font-size,17px)!important;\n  font-weight:700;letter-spacing:.07em;text-align:center;text-transform:uppercase\n}\n.timi-pv-panel-page .timi-pv-metric .nrdb-ui-text {\n  height:100%;padding:7px 5px;border:1px solid var(--pv-card-border);\n  border-radius:10px;background:var(--pv-card-surface);justify-content:center\n}\n.timi-pv-panel-page .timi-pv-metric .nrdb-ui-text-label {\n  color:var(--pv-card-muted);font-size:.76rem;letter-spacing:.04em;\n  text-align:center;text-transform:uppercase;overflow-wrap:anywhere\n}\n.timi-pv-panel-page .timi-pv-metric .nrdb-ui-text-value {\n  color:var(--pv-card-text);font-size:1.55rem;\n  font-weight:730;text-align:center;line-height:1.2;overflow-wrap:anywhere\n}\n.timi-pv-panel-page .timi-pv-note .nrdb-ui-text-value {\n  text-align:right;overflow-wrap:anywhere\n}\n.timi-pv-panel-page .timi-pv-button .v-btn,.timi-pv-panel-page .v-btn.timi-pv-button {\n  min-height:46px;border-radius:10px;font-size:.84rem;font-weight:700;letter-spacing:.02em\n}\n.timi-pv-panel-page .timi-pv-button .v-btn__content {\n  white-space:normal;line-height:1.25;text-align:center;overflow-wrap:anywhere\n}\n.timi-pv-panel-page .timi-pv-metric--status .nrdb-ui-text-value {font-size:1rem}\n@media (max-width:420px) {\n  .timi-pv-panel-page .timi-pv-metric .nrdb-ui-text-value {font-size:1.4rem}\n  .timi-pv-panel-page .timi-pv-metric--status .nrdb-ui-text-value {font-size:.9rem}\n  .timi-pv-panel-page .timi-pv-button .v-btn,.timi-pv-panel-page .v-btn.timi-pv-button {font-size:.76rem}\n  .timi-pv-panel-page .timi-pv-button .v-btn__content {\n    line-height:1.15;-webkit-line-clamp:3;line-clamp:3\n  }\n  .timi-pv-panel-page .timi-pv-connections .nrdb-ui-text-label,\n  .timi-pv-panel-page .timi-pv-connections .nrdb-ui-text-value {font-size:.78rem}\n  .timi-pv-panel-page .timi-pv-switch label,\n  .timi-pv-panel-page .timi-pv-switch .clickable-label {\n    white-space:normal;min-width:0;font-size:.85rem;line-height:1.2\n  }\n}\n\n/* PV PowerDose · zusätzliche Offsetfelder im Stil der Zeitprogramm-Eingabe */\n.timi-pv-schedule__offsets {margin:0 0 12px}\n.timi-pv-schedule__offsets summary {cursor:pointer;color:var(--timi-muted,#aebcc9)}\n.timi-pv-schedule > form[aria-label=\"Zeitprogramm\"] input[type=\"number\"] {\n  box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:8px 10px;\n  font:inherit;font-size:17px;border:1px solid var(--timi-border,#32414d);\n  border-radius:9px;background:var(--timi-surface-soft,#202d37);color:var(--timi-text,#e7eef4);\n  color-scheme:dark\n}\n\n/* PV PowerDose · Bestätigung und PV-Simulation · aufklappbare Gruppe */\n.timi-pv-schedule-apply {transition:background-color .16s ease,border-color .16s ease}\n.timi-pv-schedule-apply:not(:disabled):hover,\n.timi-pv-schedule-apply:not(:disabled):focus-visible {\n  background:var(--timi-blue,#27475b);\n  border-color:var(--timi-blue-border,#74a9c7)\n}\n.timi-pv-schedule-confirmation {margin-inline-start:10px;color:var(--timi-green-border,#61d5a9)}\n/* Ein übrig gebliebener Gruppenknoten älterer Deploys ohne Widgets bleibt verborgen. */\n#nrdb-ui-group-19a754df300c88b8:not(:has(.nrdb-ui-widget)) {display:none}\n.timi-pv-simulation-help > summary {box-sizing:border-box}\n\n/* Übersicht · Zustandsfarben, Prioritäten und automatische Ladegrenze */\n.timi-pv-indicator {\n  min-height:100%;padding:6px 9px;border-radius:9px;display:flex;flex-wrap:wrap;\n  align-items:center;justify-content:space-between;gap:2px 10px;\n  background:var(--timi-surface-soft,#202d37);color:var(--timi-text,#e7eef4)\n}\n.timi-pv-indicator__value {font-weight:700;text-align:right;margin-left:auto}\n.timi-pv-indicator--green {background:#194137;color:#92f5d9}\n.timi-pv-indicator--blue {background:#243f57;color:#b9e1ff}\n.timi-pv-indicator--amber {background:#493a22;color:#ffdf9b}\n.timi-pv-indicator--red {background:#47252f;color:#ffc0c9}\n.timi-pv-indicator--muted {color:var(--timi-muted,#aebcc9)}\n.timi-pv-priorities {border:0;margin:0;padding:0;min-inline-size:0}\n.timi-pv-priorities legend {margin-bottom:6px;color:var(--timi-muted,#aebcc9)}\n.timi-pv-priorities__list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}\n.timi-pv-priorities button,.timi-pv-charge-cap button {\n  padding:7px 9px;border:1px solid var(--timi-border,#32414d);border-radius:9px;\n  background:var(--timi-surface-soft,#202d37);color:var(--timi-text,#e7eef4);cursor:pointer\n}\n.timi-pv-priorities button:hover,.timi-pv-charge-cap button:not(:disabled):hover {border-color:var(--timi-blue-border,#74a9c7)}\n.timi-pv-priorities button {display:flex;justify-content:center;align-items:center;gap:6px;min-height:46px;text-align:center}\n.timi-pv-priorities button[aria-pressed=\"true\"] {border-color:#8adac3;background:#194137;color:#a3f5df}\n.timi-pv-priorities button:focus-visible, .timi-pv-charge-cap button:focus-visible {outline:2px solid #b9e1ff;outline-offset:2px}\n.timi-pv-priorities__rank {font-weight:750}\n.timi-pv-charge-cap__field {display:grid;gap:5px}\n.timi-pv-charge-cap input[type=\"text\"] {\n  box-sizing:border-box;width:100%;min-width:0;min-height:45px;padding:8px 10px;\n  font:inherit;font-size:17px;border:1px solid var(--timi-border,#32414d);\n  border-radius:9px;background:var(--timi-surface-soft,#202d37);color:var(--timi-text,#e7eef4);\n  color-scheme:dark\n}\n.timi-pv-charge-cap button {min-height:40px}\n.timi-pv-charge-cap button:disabled {opacity:.55;cursor:default}\n.timi-pv-charge-cap .timi-pv-settings__actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n.timi-pv-charge-cap__range {display:block;color:var(--timi-muted,#aebcc9);margin:4px 0}\n.timi-pv-charge-cap__result {color:var(--timi-muted,#aebcc9)}\n.timi-pv-charge-cap__result--confirmed {color:var(--timi-green-border,#61d5a9);font-weight:700}\n\n/* Live-Gruppe · kompakte Zeilen mit Platz für mehrzeilige Statusmeldungen */\n#nrdb-ui-group-1f20ecf00300000d {--widget-row-height:30px;--widget-gap:4px}\n#nrdb-ui-group-1f20ecf00300000d .nrdb-ui-text {height:100%;align-items:center;gap:6px;line-height:1.25}\n#nrdb-ui-group-1f20ecf00300000d .nrdb-ui-text-value {text-align:right;font-weight:650}\n\n/* Netzleistung und Solarleistung · Symbol und Titel über dem Messwert */\n.timi-pv-power-card {\n  box-sizing:border-box;display:grid;grid-template-rows:auto auto;align-content:center;\n  gap:8px;padding:9px 11px;min-width:0\n}\n.timi-pv-power-card__title,.timi-pv-power-card__reading {display:flex;align-items:center;gap:6px;min-width:0}\n.timi-pv-power-card__title {font-size:.9rem;font-weight:650}\n.timi-pv-power-card__title .v-icon {font-size:23px}\n.timi-pv-power-card__reading {align-items:baseline;justify-content:space-between;gap:4px}\n.timi-pv-power-card__reading strong {font-size:clamp(1.13rem,5vw,1.55rem);line-height:1.15;white-space:nowrap}\n.timi-pv-power-card__reading span {font-size:.78rem;white-space:nowrap}\n@media (max-width:370px) {\n  .timi-pv-power-card {padding-inline:7px}\n  .timi-pv-power-card__reading strong {font-size:1rem}\n  .timi-pv-power-card__reading span {font-size:.7rem}\n}\n\n#nrdb-ui-group-1f20ecf00300000d .nrdb-ui-text-label,\n#nrdb-ui-group-1f20ecf00300000d .nrdb-ui-text-value {text-transform:none!important}\n#nrdb-ui-group-1f20ecf00300000d .nrdb-ui-widget.nrdb-ui-text {\n  grid-template-rows:minmax(var(--widget-row-height),auto)!important\n}\n#nrdb-ui-group-1f20ecf00300000d .nrdb-ui-text {\n  height:auto;min-height:var(--widget-row-height);flex-wrap:nowrap;overflow:visible\n}\n#nrdb-ui-group-1f20ecf00300000d .nrdb-ui-text-value {min-width:0;overflow-wrap:anywhere}\n@media (max-width:520px) {\n  #nrdb-ui-group-1f20ecf00300000d .nrdb-ui-text-value {max-width:52%}\n  .nrdb-ui-widget.timi-pv-connections {grid-template-rows:minmax(48px,auto)!important}\n  .timi-pv-connections .nrdb-ui-text {height:auto;min-height:48px;align-content:center;overflow:visible}\n  .timi-pv-connections .nrdb-ui-text-label,.timi-pv-connections .nrdb-ui-text-value {\n    font-size:.78rem;white-space:normal\n  }\n}\n",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "page:style",
+    "className": "",
+    "x": 210,
+    "y": 460,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "bc1acecd2e26fe58",
+    "type": "ui-text",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "28d04a2efdc06815",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "name": "ZENTRALER ÜBERBLICK",
+    "label": "",
+    "format": "{{msg.payload}}",
+    "layout": "row-center",
+    "style": false,
+    "wrapText": true,
+    "className": "timi-header timi-header-main timi-pv-panel-header",
+    "value": "ZENTRALER ÜBERBLICK",
+    "valueType": "str",
+    "x": 150,
+    "y": 500,
+    "wires": []
+  },
+  {
+    "id": "cc546891373b09b5",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "a95d7b5ea1ed28b2",
+    "page": "",
+    "ui": "",
+    "name": "PV-Überschuss simulieren · ein-/ausklappen",
+    "order": 1,
+    "width": 6,
+    "height": 0,
+    "format": "<template>\n  <details ref=\"disclosure\" class=\"timi-pv-simulation-disclosure\" @toggle=\"applyFold\">\n    <summary @click.prevent=\"toggleFold\">PV-ÜBERSCHUSS SIMULIEREN</summary>\n  </details>\n</template>\n\n<script>\nexport default {\n  mounted() {\n    const disclosure = this.$refs.disclosure\n    disclosure.closest('.nrdb-ui-widget')?.classList.add('timi-pv-simulation-fold-header')\n    disclosure.closest('.nrdb-ui-group')?.classList.add('timi-pv-simulation-panel')\n    this.applyFold()\n  },\n  beforeUnmount() {\n    const disclosure = this.$refs.disclosure\n    disclosure?.closest('.nrdb-ui-group')?.classList.remove('timi-pv-simulation-panel', 'timi-pv-simulation-folded')\n    disclosure?.closest('.nrdb-ui-widget')?.classList.remove('timi-pv-simulation-fold-header')\n  },\n  methods: {\n    toggleFold() {\n      const disclosure = this.$refs.disclosure\n      disclosure.open = !disclosure.open\n      this.applyFold()\n    },\n    applyFold() {\n      const disclosure = this.$refs.disclosure\n      disclosure?.closest('.nrdb-ui-group')?.classList.toggle('timi-pv-simulation-folded', !disclosure.open)\n    }\n  }\n}\n</script>\n\n<style>\n/* Der Kopf bleibt auch bei altem Seiten-CSS mit fest hinterlegter Widget-ID sichtbar. */\n@layer timi-pv-simulation-fold {\n  .timi-pv-simulation-fold-header { display: grid !important; }\n}\n/* Eine einzelne Überschrift, auch falls die alte Dashboard-Gruppe ihren Titel zeigt. */\n.timi-pv-simulation-panel > .v-card > .v-card-title,\n.timi-pv-simulation-panel > .v-card > .v-card-item > .v-card-item__content > .v-card-title { display: none; }\n.timi-pv-simulation-folded { align-self: start; }\n.timi-pv-simulation-folded .nrdb-ui-widget:not(.timi-pv-simulation-fold-header) {\n  display: none !important;\n}\n.timi-pv-simulation-disclosure > summary {\n  cursor: pointer;\n  min-height: 44px;\n  padding: 12px 8px;\n  font-weight: 700;\n  letter-spacing: .04em;\n}\n.timi-pv-simulation-disclosure > summary:focus-visible {\n  outline: 2px solid var(--timi-blue-border, #74a9c7);\n  outline-offset: -2px;\n}\n</style>\n",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 250,
+    "y": 560,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "84f9bd63800495df",
+    "type": "link out",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "SSR2SYS",
+    "links": [
+      "85f996f1507fc0f6"
+    ],
+    "x": 875,
+    "y": 920,
+    "wires": []
+  },
+  {
+    "id": "015c9a8a6ab9edd7",
+    "type": "mqtt in",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "PowerDose · Rückmeldung",
+    "topic": "ssr2/respond",
+    "qos": "0",
+    "datatype": "auto",
+    "broker": "9c36d15.7333e3",
+    "inputs": 0,
+    "x": 150,
+    "y": 840,
+    "wires": [
+      [
+        "1a924175b0e4804a",
+        "f015373b99f9b95a"
+      ]
+    ]
+  },
+  {
+    "id": "77d16c966e7325a6",
+    "type": "comment",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "SSR2 Dose Vier",
+    "info": "",
+    "x": 160,
+    "y": 800,
+    "wires": []
+  },
+  {
+    "id": "c7324b165a84e830",
+    "type": "function",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "Relay Universal Parser",
+    "func": "/* ================================================================================\n   FUNCTION: Relay Universal Parser\n   AUTOR: TimiWho | UPDATED: 25.10.2026\n   Vier bestehende Ausgaenge: System/Watchdog, Schaltzustand, Diagnose, Fallback.\n   Start-Inject nennt nur die feste Geraetekennung; Friendly Name kommt aus MQTT.\n   Nach jedem Deploy neu ueberwachen, ohne ein kuenstliches Online zu erzeugen.\n   Retained Zustand ist ein gespeicherter Wert, kein neues Lebenszeichen.\n   Keine Schaltbefehle erzeugen; vorhandene EIN/AUS-Payloads und Farben erhalten.\n================================================================================ */\nconst init = msg.payload === 'check';\nlet p = msg.payload;\nif (Buffer.isBuffer(p)) p = p.toString('utf8');\nif (!init && typeof p === 'string') {\n    try { p = JSON.parse(p); }\n    catch (_) { return [null, null, null, msg]; }\n}\nif (!init && (!p || typeof p !== 'object' || Array.isArray(p)))\n    return [null, null, null, msg];\nconst mqttTopic = msg.mqttTopic ||\n    (typeof msg.topic === 'string' && msg.topic.includes('/') ? msg.topic : '') ||\n    context.get('mqttTopic') || '';\nconst device = (init ? null : p.device) || msg.device ||\n    mqttTopic.split('/')[0] || context.get('device');\nif (!device) return [null, null, null, msg];\nconst type = init ? '' : String(p.type || '').toUpperCase();\nconst status = init ? '' : String(p.status || '').toLowerCase();\nconst val = init || p.val === undefined ? '' : String(p.val);\nconst signal = val.toLowerCase();\nconst reboot = ['reboot', 'restarting'].includes(status) ||\n    (type === 'INFO' && ['reboot', 'restarting'].includes(signal));\nconst identityKey = 'relayIdentity:' + device;\nconst remembered = context.get(identityKey) || {};\nconst trustedLabel = ['ACT', 'WDOG'].includes(type) || reboot ? p.label : null;\nconst label = trustedLabel || remembered.label || context.get('lastLabel') || msg.label || device;\nconst base = { ...msg, device, mqttTopic, label, topic: label };\ncontext.set(identityKey, { label, mqttTopic });\ncontext.set('device', device);\ncontext.set('mqttTopic', mqttTopic);\nif (trustedLabel) context.set('lastLabel', label);\nconst stateKey = 'espSystem:' + device;\nconst pendingKey = 'pendingRelay:' + device;\nfunction diagnostic() { return { ...base, payload: p, statusDiagnostic: true }; }\nfunction state(signal, extra = {}) {\n    flow.set(stateKey, signal === 'reset' ? 'online' : signal);\n    return { ...base, payload: signal, ...extra };\n}\nfunction action() {\n    return { ...base, payload: val, fcolor: val.endsWith('_EIN') ? 'orange' : 'lime' };\n}\nfunction releasePending() {\n    const pending = context.get(pendingKey);\n    context.set(pendingKey, null);\n    // Bei geaendertem Friendly Name auch den gespeicherten Zustand neu beschriften.\n    return pending ? { ...pending, device, mqttTopic, label, topic: label } : null;\n}\nif (init) {\n    const start = { ...base, payload: 'init' };\n    delete start.reset;\n    return [start, null, null, null];\n}\nif (type === 'WDOG' && (signal === 'offline' || status === 'offline')) {\n    context.set(pendingKey, null);\n    return [state('offline', { reset: true, fcolor: 'red' }), null, null, null];\n}\nif ((type === 'INFO' || type === 'WDOG') && reboot) {\n    if (msg.retain === true) return [null, null, diagnostic(), null];\n    context.set(pendingKey, null);\n    return [state('reboot'), null, diagnostic(), null];\n}\nconst isAction = val.endsWith('_EIN') || val.endsWith('_AUS');\nif ((type === 'ACT' || type === 'WDOG') && isAction) {\n    const value = action();\n    if (msg.retain === true) {\n        if (flow.get(stateKey) === 'offline') {\n            context.set(pendingKey, value);\n            return [null, null, diagnostic(), null];\n        }\n        return [null, value, null, null];\n    }\n    context.set(pendingKey, null);\n    return [state('reset'), value, null, null];\n}\nif (type === 'WDOG' && (signal === 'online' || status === 'online')) {\n    if (msg.retain === true) return [null, null, diagnostic(), null];\n    return [state('online', { fcolor: 'lime' }), releasePending(), null, null];\n}\nif (type === 'INFO') return [null, null, diagnostic(), null];\nreturn [null, null, null, msg];\n",
+    "outputs": 4,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 920,
+    "wires": [
+      [
+        "ecb6aaff2c55a759",
+        "10b1fb8b48028e27"
+      ],
+      [
+        "10b1fb8b48028e27"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "1a924175b0e4804a",
+    "type": "json",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "",
+    "property": "payload",
+    "action": "obj",
+    "pretty": false,
+    "x": 130,
+    "y": 900,
+    "wires": [
+      [
+        "c7324b165a84e830"
+      ]
+    ]
+  },
+  {
+    "id": "6027aa20ae055955",
+    "type": "function",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "Status Normalizer",
+    "func": "/* ================================================================================\n   FUNCTION: Status Normalizer\n   ZIEL:     Systemmeldungen vereinheitlichen und MQTT-Metadaten erhalten.\n   UPDATED:  25.10.2026\n   init startet nur die Ueberwachung, meldet aber kein kuenstliches Online.\n   Die Node verarbeitet beliebige Geraete; Temperaturqualitaet bleibt separat.\n================================================================================ */\nif (msg.payload === undefined || msg.payload === null) return null;\nconst signal = String(msg.payload).toLowerCase();\nif (![\"init\", \"online\", \"offline\", \"timeout\", \"reboot\", \"restarting\", \"ping\", \"reset\"].includes(signal)) return null;\nconst device = msg.device || context.get(\"device\");\nconst key = device || msg.label || msg.topic;\nif (!key) return null;\nconst identities = context.get(\"identities\") || {};\nconst known = identities[key] || {};\nconst identity = {\n    label: msg.label || known.label || device || msg.topic,\n    device: device || known.device,\n    mqttTopic: msg.mqttTopic || known.mqttTopic\n};\nidentities[key] = identity;\ncontext.set(\"identities\", identities);\nif (identity.device) context.set(\"device\", identity.device);\nif (signal === \"init\") return null;\nconst state = signal === \"timeout\" ? \"offline\" :\n    signal === \"restarting\" ? \"reboot\" :\n    signal === \"ping\" || signal === \"reset\" ? \"online\" : signal;\nconst result = { ...msg, ...identity, payload: state, topic: identity.label };\ndelete result.reset;\nif (identity.device) flow.set(\"espSystem:\" + identity.device, state);\nreturn result;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 650,
+    "y": 840,
+    "wires": [
+      [
+        "10b1fb8b48028e27"
+      ]
+    ]
+  },
+  {
+    "id": "ecb6aaff2c55a759",
+    "type": "trigger",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "Watchdog 90s",
+    "op1": "",
+    "op2": "timeout",
+    "op1type": "nul",
+    "op2type": "str",
+    "duration": "90",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 360,
+    "y": 840,
+    "wires": [
+      [
+        "6027aa20ae055955"
+      ]
+    ]
+  },
+  {
+    "id": "10b1fb8b48028e27",
+    "type": "function",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "V1.1 Device Status Consolidator",
+    "func": "/* ERGÄNZUNG V1.1 | 12.10.2026: Original-MQTT-Topic und Metadaten erhalten. */\n/** ================================================================================\n * FUNCTION: Device Status Consolidator\n * ZWECK: Liefert genau EINEN Status-Stream pro Gerät für den Aggregator\n * DESIGN: Heartbeat heilt + Watchdog + LWT kompatibel\n * ================================================================================ */\n\nlet device = msg.label || msg.topic;\nif (!device) return null;\n\n// --- Payload robust lesen -----------------------------------------------------\nlet payload;\n\nif (typeof msg.payload === \"object\" && msg.payload !== null) {\n    payload = String(msg.payload.status || \"\").toLowerCase();\n} else {\n    payload = String(msg.payload).toLowerCase();\n}\n\n// Gespeicherte Online-/Schaltzustaende sind kein neuer Erreichbarkeitsnachweis.\nif (msg.statusDiagnostic === true ||\n    (msg.retain === true && payload !== \"offline\" && payload !== \"timeout\")) return null;\n\n// =============================================================================\n// RESET IGNORIEREN\n// =============================================================================\nif (payload === \"reset\") return null;\n\n// =============================================================================\n// HEARTBEAT HEILT\n// =============================================================================\nif (payload.endsWith(\"_ein\") || payload.endsWith(\"_aus\") ||\n    payload === \"ein\" || payload === \"aus\") {\n\n    return {\n        ...msg,\n        payload: \"online\",\n        topic: device,\n        label: device\n    };\n}\n\n// =============================================================================\n// OFFLINE / TIMEOUT\n// =============================================================================\nif (payload === \"offline\" || payload === \"timeout\") {\n    return {\n        ...msg,\n        payload: \"offline\",\n        topic: device,\n        label: device\n    };\n}\n\n// =============================================================================\n// REBOOT\n// =============================================================================\nif (payload.includes(\"reboot\") || payload.includes(\"restarting\")) {\n    return {\n        ...msg,\n        payload: \"reboot\",\n        topic: device,\n        label: device\n    };\n}\n\n// =============================================================================\n// ONLINE direkt durchlassen\n// =============================================================================\nif (payload === \"online\") {\n    return {\n        ...msg,\n        payload: \"online\",\n        topic: device,\n        label: device\n    };\n}\n\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 690,
+    "y": 900,
+    "wires": [
+      [
+        "84f9bd63800495df"
+      ]
+    ]
+  },
+  {
+    "id": "569cf4b5e015e028",
+    "type": "comment",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "PV Power Dose",
+    "info": "",
+    "x": 360,
+    "y": 800,
+    "wires": []
+  },
+  {
+    "id": "57ba14d335f14143",
+    "type": "inject",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "Startüberwachung · SSR2",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      },
+      {
+        "p": "device",
+        "v": "ssr2",
+        "vt": "str"
+      },
+      {
+        "p": "label",
+        "v": "SSR2",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "ssr2/respond",
+    "payload": "check",
+    "payloadType": "str",
+    "x": 180,
+    "y": 980,
+    "wires": [
+      [
+        "c7324b165a84e830"
+      ]
+    ]
+  },
+  {
+    "id": "b1d3adb39ea2c7aa",
+    "type": "bigtimer",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "outtopic": "control",
+    "outpayload1": "PV_ON",
+    "outpayload2": "PV_OFF",
+    "name": "Big Timer",
+    "comment": "",
+    "lat": "48.200000",
+    "lon": "16.370000",
+    "starttime": "480",
+    "endtime": "1080",
+    "starttime2": 0,
+    "endtime2": 0,
+    "startoff": 0,
+    "endoff": 0,
+    "startoff2": 0,
+    "endoff2": 0,
+    "offs": 0,
+    "outtext1": "",
+    "outtext2": "",
+    "timeout": 1440,
+    "sun": true,
+    "mon": true,
+    "tue": true,
+    "wed": true,
+    "thu": true,
+    "fri": true,
+    "sat": true,
+    "jan": true,
+    "feb": true,
+    "mar": true,
+    "apr": true,
+    "may": true,
+    "jun": true,
+    "jul": true,
+    "aug": true,
+    "sep": true,
+    "oct": true,
+    "nov": true,
+    "dec": true,
+    "day1": 0,
+    "month1": 0,
+    "day2": 0,
+    "month2": 0,
+    "day3": 0,
+    "month3": 0,
+    "day4": 0,
+    "month4": 0,
+    "day5": 0,
+    "month5": 0,
+    "day6": 0,
+    "month6": 0,
+    "day7": 0,
+    "month7": 0,
+    "day8": 0,
+    "month8": 0,
+    "day9": 0,
+    "month9": 0,
+    "day10": 0,
+    "month10": 0,
+    "day11": 0,
+    "month11": 0,
+    "day12": 0,
+    "month12": 0,
+    "d1": 0,
+    "w1": 0,
+    "d2": 0,
+    "w2": 0,
+    "d3": 0,
+    "w3": 0,
+    "d4": 0,
+    "w4": 0,
+    "d5": 0,
+    "w5": 0,
+    "d6": 0,
+    "w6": 0,
+    "xday1": 0,
+    "xmonth1": 0,
+    "xday2": 0,
+    "xmonth2": 0,
+    "xday3": 0,
+    "xmonth3": 0,
+    "xday4": 0,
+    "xmonth4": 0,
+    "xday5": 0,
+    "xmonth5": 0,
+    "xday6": 0,
+    "xmonth6": 0,
+    "xday7": 0,
+    "xmonth7": 0,
+    "xday8": 0,
+    "xmonth8": 0,
+    "xday9": 0,
+    "xmonth9": 0,
+    "xday10": 0,
+    "xmonth10": 0,
+    "xday11": 0,
+    "xmonth11": 0,
+    "xday12": 0,
+    "xmonth12": 0,
+    "xd1": 0,
+    "xw1": 0,
+    "xd2": 0,
+    "xw2": 0,
+    "xd3": 0,
+    "xw3": 0,
+    "xd4": 0,
+    "xw4": 0,
+    "xd5": 0,
+    "xw5": 0,
+    "xd6": 0,
+    "xw6": 0,
+    "suspend": false,
+    "random": false,
+    "randon1": false,
+    "randoff1": false,
+    "randon2": false,
+    "randoff2": false,
+    "repeat": true,
+    "atstart": true,
+    "odd": false,
+    "even": false,
+    "x": 140,
+    "y": 1240,
+    "wires": [
+      [],
+      [
+        "782d5b445fd01acb"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "782d5b445fd01acb",
+    "type": "function",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "PV Power · Zeitprogramm V1.4",
+    "func": "/* ================================================================================\n   PV POWER DOSE · ZEITPROGRAMM V1.4 | TimiWho\n   Nach Gregor_Hoflicht: Programme nach Datei-ACK übernehmen und beim Start laden.\n   BigTimer A2 bestätigt Zeiten und Freigabe. Erst ein vollständiges Programm\n   darf die zentrale Laderegelung freigeben.\n================================================================================ */\nconst defaults = {mode:\"fixed\", on:\"08:00\", off:\"18:00\", onOffset:0, offOffset:0};\nconst modes = [\"fixed\", \"daylight\", \"sunrise-fixed\", \"fixed-sunset\"];\nconst state = context.get(\"schedule\") || {saved:null, writing:null, loading:false, timer:null};\nconst saveState = () => context.set(\"schedule\", state);\nconst onSolar = mode => mode === \"daylight\" || mode === \"sunrise-fixed\";\nconst offSolar = mode => mode === \"daylight\" || mode === \"fixed-sunset\";\nconst validTime = value => typeof value === \"string\" && /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(value);\nconst validOffset = value => Number.isInteger(value) && Math.abs(value) < 1440;\nconst validProgram = p => p && modes.includes(p.mode) && validTime(p.on) && validTime(p.off) &&\n    (!onSolar(p.mode) || validOffset(p.onOffset)) && (!offSolar(p.mode) || validOffset(p.offOffset)) &&\n    (p.mode !== \"fixed\" || p.on !== p.off);\nconst program = p => ({\n    mode:p.mode, on:p.on, off:p.off,\n    onOffset:onSolar(p.mode) ? p.onOffset : 0, offOffset:offSolar(p.mode) ? p.offOffset : 0\n});\nconst minutes = time => Number(time.slice(0, 2))*60 + Number(time.slice(3));\nconst inDay = value => Number.isInteger(value) && value >= 0 && value < 1440;\nconst clock = value => String(Math.floor(value/60)).padStart(2,\"0\") + \":\" + String(value%60).padStart(2,\"0\");\n// BigTimer treats -1 as \"no override\". Positive modulo encodes all signed offsets,\n// including -1, with the same effective clock time.\nconst timerOffset = value => (value + 1440) % 1440;\nconst expected = p => ({\n    onOverride:onSolar(p.mode) ? 5003 : minutes(p.on),\n    offOverride:offSolar(p.mode) ? 5004 : minutes(p.off),\n    onOffsetOverride:timerOffset(p.onOffset),\n    offOffsetOverride:timerOffset(p.offOffset)\n});\nconst view = () => ({payload:{\n    schedule:{...(state.saved || defaults), ready:!!state.saved, saving:!!state.writing},\n    lines:state.timer?.lines || [],\n    skipped:state.timer?.skipped === true,\n    applied:state.confirmation === \"done\",\n    error:state.error || \"\"\n}});\nfunction activate(settings, error = \"\", confirm = false) {\n    flow.set(\"energiefluss.timerGate\", null);\n    state.saved = settings;\n    state.loading = false;\n    state.writing = null;\n    state.timer = null;\n    state.confirmation = confirm ? \"waiting\" : null;\n    state.error = error;\n    saveState();\n    const cfg = expected(settings);\n    const commands = [\"on_override \" + cfg.onOverride, \"off_override \" + cfg.offOverride,\n        \"on_offset_override \" + cfg.onOffsetOverride, \"off_offset_override \" + cfg.offOffsetOverride, \"auto\"];\n    return [commands.map(payload => ({payload})), view(), null, null, null];\n}\n\nif (msg.topic === \"pv/schedule/init\") {\n    flow.set(\"energiefluss.timerGate\", null);\n    state.saved = null;\n    state.loading = true;\n    state.writing = null;\n    state.timer = null;\n    state.confirmation = null;\n    state.error = \"\";\n    saveState();\n    return [null, view(), {topic:\"pv/schedule/loaded\"}, null, null];\n}\nif (msg.topic === \"pv/schedule/loaded\" && state.loading) {\n    if (msg.error) {\n        const missing = /\\bENOENT\\b/.test(msg.error.message || \"\");\n        return activate(defaults, missing ? \"\" : \"Zeitprogramm konnte nicht geladen werden. 08:00–18:00 Uhr ist aktiv.\");\n    }\n    const lines = typeof msg.payload === \"string\" ? msg.payload.trim().split(\"\\n\").reverse() : [];\n    for (const line of lines) {\n        try {\n            const saved = JSON.parse(line);\n            if (validProgram(saved)) return activate(program(saved));\n        } catch {\n            // An interrupted append can leave an incomplete last line.\n        }\n    }\n    return activate(defaults, \"Kein gültiges gespeichertes Zeitprogramm. 08:00–18:00 Uhr ist aktiv.\");\n}\nif (msg.topic === \"pv/schedule/written\" && state.writing && msg.scheduleWrite === state.writing.id) {\n    if (!msg.error) return activate(state.writing.program, \"\", true);\n    state.writing = null;\n    state.error = \"Speichern fehlgeschlagen. Das bisherige Zeitprogramm bleibt aktiv.\";\n    saveState();\n    return [null, view(), null, null, null];\n}\nif (msg.topic === \"pv/schedule/apply\" && state.saved && !state.writing) {\n    state.confirmation = null;\n    if (!validProgram(msg.payload)) {\n        state.error = \"Bitte gültige Schaltzeiten und ganzzahlige Verschiebungen eingeben. Feste EIN- und AUS-Zeit müssen sich unterscheiden.\";\n        saveState();\n        return [null, view(), null, null, null];\n    }\n    const next = program(msg.payload);\n    if (JSON.stringify(next) === JSON.stringify(state.saved)) {\n        state.error = \"\";\n        state.confirmation = state.timer ? \"done\" : \"waiting\";\n        saveState();\n        return [null, view(), null, null, null];\n    }\n    state.error = \"\";\n    state.writing = {id:msg._msgid, program:next};\n    saveState();\n    return [null, view(), null, {topic:\"pv/schedule/written\", scheduleWrite:msg._msgid,\n        payload:\"\\n\" + JSON.stringify(next) + \"\\n\"}, null];\n}\nif (msg.topic !== \"status\" || !state.saved || typeof msg.state !== \"string\") return null;\n\nconst p = state.saved;\nconst cfg = expected(p);\nif (!Object.entries(cfg).every(([key, value]) => msg[key] === value) ||\n    ![\"ON Auto\", \"OFF Auto\"].includes(msg.state) || !inDay(msg.start) || !inDay(msg.end)) return null;\nconst solarStart = onSolar(p.mode);\nconst solarEnd = offSolar(p.mode);\nconst skipped = (solarStart || solarEnd) && (msg.start >= msg.end ||\n    (solarStart && !inDay(msg.sunrise + p.onOffset)) || (solarEnd && !inDay(msg.sunset + p.offOffset)));\nconst gate = !skipped && msg.state === \"ON Auto\";\n// Auch ein separat neu gestarteter Regler erhält das bestätigte Zeitfenster.\nflow.set(\"energiefluss.timerGate\", { open: gate, at: Date.now() });\nconst command = {topic:\"control\", payload:gate ? \"PV_ON\" : \"PV_OFF\"};\nif (state.confirmation === \"waiting\") state.confirmation = \"done\";\nstate.timer = {skipped, lines:[\n    \"EIN \" + clock(msg.start) + (solarStart ? \" (Sonnenaufgang)\" : \" (fest)\"),\n    \"AUS \" + clock(msg.end) + (solarEnd ? \" (Sonnenuntergang)\" : \" (fest)\")\n]};\nsaveState();\nreturn [null, view(), null, null, command];\n",
+    "outputs": 5,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1030,
+    "y": 1260,
+    "wires": [
+      [
+        "b1d3adb39ea2c7aa"
+      ],
+      [
+        "e41b0e0d076a8f1f"
+      ],
+      [
+        "2c7a725e4dfcb30e"
+      ],
+      [
+        "0f6c36cc641889bb"
+      ],
+      [
+        "f015373b99f9b95a"
+      ]
+    ],
+    "outputLabels": [
+      "BigTimer einstellen",
+      "Zeitprogramm anzeigen",
+      "Programm laden",
+      "Programm speichern",
+      "Automatik freigeben"
+    ],
+    "info": "Eingänge: Regler Ausgang 5 (Schaltregeln) + Big Timer Ausgang 2 (Schaltzeiten). Nur Anzeige."
+  },
+  {
+    "id": "a9acd06b725ce834",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "4a8915571692b5d9",
+    "page": "",
+    "ui": "",
+    "name": "PowerDose · Manuelle Ladeleistung",
+    "order": 6,
+    "width": 6,
+    "height": "0",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 1060,
+    "y": 350,
+    "wires": [
+      [
+        "f015373b99f9b95a"
+      ]
+    ],
+    "format": "<template>\n  <div class=\"timi-d2 timi-template-container timi-pv-settings\">\n    <form @submit.prevent=\"commit\">\n      <div class=\"timi-pv-settings__fields\">\n        <label class=\"timi-pv-settings__field\">\n          <span>Manuelle Ladeleistung (W)</span>\n          <input type=\"number\" inputmode=\"numeric\" v-model.number=\"draft\" @input=\"dirty = true\"\n            :min=\"state.min\" :max=\"state.max\" :step=\"state.step\" :disabled=\"!state.active\" required>\n          <small v-if=\"state.min != null\">{{ state.min }}–{{ state.max }} W in {{ state.step }}-W-Schritten</small>\n        </label>\n      </div>\n      <div class=\"timi-pv-settings__actions\">\n        <button type=\"submit\" class=\"timi-native-btn\" :disabled=\"!state.ready || !valid\">Ladeleistung übernehmen</button>\n        <span role=\"status\">{{ status }}</span>\n      </div>\n    </form>\n  </div>\n</template>\n<script>\nexport default {\n  data() { return { draft: null, dirty: false } },\n  computed: {\n    state() { return this.msg?.payload || {} },\n    valid() {\n      const { min, max, step } = this.state\n      return Number.isInteger(this.draft) && this.draft >= min && this.draft <= max && (this.draft - min) % step === 0\n    },\n    status() {\n      const s = this.state\n      if (s.starting) return s.note\n      if (!s.active) return 'Verfügbar nach bestätigtem Hand-EIN.'\n      if (!s.ecoReady) return 'Warte auf EcoFlow-Bluetooth.'\n      if (!s.storageReady) return 'Warte auf PowerStream im Speichermodus.'\n      if (s.pending || s.note) return s.note\n      return ''\n    }\n  },\n  watch: {\n    state: { immediate: true, handler(s) {\n      if (!s.active) this.dirty = false\n      if (!this.dirty && !s.pending && Number.isInteger(s.current)) this.draft = s.current\n    } }\n  },\n  methods: {\n    commit() {\n      if (this.state.ready && this.valid) {\n        this.send({topic:'pv/live/ui/manual_watts', payload:this.draft})\n      }\n    }\n  }\n}\n</script>\n"
+  },
+  {
+    "id": "e41b0e0d076a8f1f",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "group": "4a8915571692b5d9",
+    "page": "",
+    "ui": "",
+    "name": "PV Power · Zeitprogramm V1.6",
+    "order": 7,
+    "width": 6,
+    "height": "0",
+    "format": "<template>\n  <section class=\"timi-d2 timi-neopix timi-pv-schedule\" aria-label=\"Zeitprogramm der PV PowerDose\">\n    <p class=\"timi-neopix__schedule\">\n      <span v-if=\"!view.lines?.length\">{{ view.schedule?.ready ? 'Warte auf die Schaltzeiten vom BigTimer.' : 'Zeitprogramm wird geladen …' }}</span>\n      <span v-for=\"(line, index) in view.lines || []\" :key=\"index\"><br v-if=\"index > 0\">{{ line }}</span>\n    </p>\n    <p v-if=\"view.skipped\" class=\"timi-neopix__note\">Heute kein Automatik-Zeitfenster.</p>\n    <p v-if=\"view.error\" class=\"timi-neopix__error\" role=\"alert\">{{ view.error }}</p>\n    <form @submit.prevent=\"applySchedule\" aria-label=\"Zeitprogramm\">\n      <label class=\"timi-neopix__field\">Zeitprogramm\n        <select v-model=\"draft.mode\" :disabled=\"scheduleBusy\">\n          <option value=\"fixed\">Feste Zeiten</option>\n          <option value=\"daylight\">Daylight</option>\n          <option value=\"sunrise-fixed\">Daylight EIN · feste Zeit AUS</option>\n          <option value=\"fixed-sunset\">Feste Zeit EIN · Daylight AUS</option>\n        </select>\n      </label>\n      <label v-if=\"!solarOn\" class=\"timi-neopix__field\">EIN-Zeit\n        <input v-model=\"draft.on\" type=\"time\" required :disabled=\"scheduleBusy\">\n      </label>\n      <label v-if=\"!solarOff\" class=\"timi-neopix__field\">AUS-Zeit\n        <input v-model=\"draft.off\" type=\"time\" required :disabled=\"scheduleBusy\">\n      </label>\n      <details v-if=\"solarOn || solarOff\" class=\"timi-pv-schedule__offsets\">\n        <summary>Sonnenzeiten verschieben</summary>\n        <label v-if=\"solarOn\" class=\"timi-neopix__field\">EIN-Offset in Minuten\n          <input v-model.number=\"draft.onOffset\" type=\"number\" step=\"1\" min=\"-1439\" max=\"1439\" required :disabled=\"scheduleBusy\">\n        </label>\n        <label v-if=\"solarOff\" class=\"timi-neopix__field\">AUS-Offset in Minuten\n          <input v-model.number=\"draft.offOffset\" type=\"number\" step=\"1\" min=\"-1439\" max=\"1439\" required :disabled=\"scheduleBusy\">\n        </label>\n      </details>\n      <button type=\"submit\" class=\"timi-native-btn timi-pv-schedule-apply\" :disabled=\"scheduleBusy\">\n        {{ view.schedule?.saving ? 'Wird gespeichert …' : 'Zeiten übernehmen' }}\n      </button>\n      <span v-if=\"showConfirmation\" class=\"timi-pv-schedule-confirmation\" role=\"status\">Übernommen</span>\n    </form>\n\n  </section>\n</template>\n<script>\nexport default {\n  data() {\n    return { draft: { mode: 'fixed', on: '08:00', off: '18:00', onOffset: 0, offOffset: 0 } }\n  },\n  computed: {\n    view() { return this.msg?.payload || {} },\n    scheduleBusy() { return !this.view.schedule?.ready || !!this.view.schedule.saving },\n    solarOn() { return ['daylight', 'sunrise-fixed'].includes(this.draft.mode) },\n    solarOff() { return ['daylight', 'fixed-sunset'].includes(this.draft.mode) },\n    showConfirmation() {\n      const { mode, on, off, onOffset, offOffset } = this.draft\n      const draft = JSON.stringify([mode, on, off, this.solarOn ? onOffset : 0, this.solarOff ? offOffset : 0])\n      return this.view.applied === true && this.appliedSchedule === draft\n    },\n    appliedSchedule() {\n      const value = this.view.schedule\n      return value?.ready ? JSON.stringify([value.mode, value.on, value.off, value.onOffset, value.offOffset]) : ''\n    }\n  },\n  watch: {\n    appliedSchedule: { immediate: true, handler(value) {\n      if (!value) return\n      const [mode, on, off, onOffset, offOffset] = JSON.parse(value)\n      this.draft = { mode, on, off, onOffset, offOffset }\n    } }\n  },\n  methods: {\n    applySchedule() {\n      if (!this.scheduleBusy) this.send({ topic: 'pv/schedule/apply', payload: { ...this.draft } })\n    }\n  }\n}\n</script>\n",
+    "noerr": 0,
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 1040,
+    "y": 1320,
+    "wires": [
+      [
+        "782d5b445fd01acb"
+      ]
+    ]
+  },
+  {
+    "id": "0f42ebb5601fe248",
+    "type": "ui-template",
+    "z": "659d8ae0cdbadd1d",
+    "g": "2d8e01f6cf036149",
+    "group": "c7f053f09a68b2ed",
+    "page": "",
+    "ui": "",
+    "name": "Energiefluss · Hilfe V1.18",
+    "order": 1,
+    "width": 6,
+    "height": 0,
+    "format": "<template>\n  <details class=\"timi-d2 timi-neopix timi-pv-simulation-help\">\n    <summary class=\"timi-native-btn timi-neopix__details\">HILFE · FLOW V1.18</summary>\n    <div class=\"timi-neopix__advanced\">\n      <p class=\"timi-neopix__note\"><strong>Netzleistung:</strong> Positive Werte zeigen Einspeisung an,\n        negative Werte Netzbezug. „Letzte Meldungen“ zeigt OK für aktuelle und NOK für fehlende oder veraltete Daten.</p>\n      <p class=\"timi-neopix__note\"><strong>Prioritäten:</strong> Wähle das Gerät für Platz 1. Das andere Gerät rückt auf Platz 2.\n        Unter „EcoFlow und PowerDose · Live“ zeigt „Abgabe ins Haus“ die gemessene AC-Abgabe des PowerStream.</p>\n      <div class=\"timi-channel-label\">So schaltet die PowerDose</div>\n      <p class=\"timi-neopix__note\"><strong>Zeitprogramm:</strong> In „PowerDose · Ladesteckdose“ stehen die vom BigTimer\n        bestätigten Zeiten. Daylight gibt die Automatik von Sonnenaufgang bis Sonnenuntergang frei.\n        Negative Offsets verschieben eine Sonnenzeit nach vorne, positive nach hinten. Feste Zeiten\n        können über Mitternacht reichen. Bei einem widersprüchlichen Sonnenzeitfenster bleibt die Freigabe aus.</p>\n      <p class=\"timi-neopix__note\"><strong>Zeiten übernehmen:</strong> Die Zentrale speichert das Programm\n        und lädt es nach einem Neustart. Beim ersten Start gilt 08:00–18:00 Uhr.\n        Das Zeitprogramm setzt das Fenster. Die Automatik gibst du mit dem Button AUTOMATIK frei.</p>\n      <p class=\"timi-neopix__note\"><strong>Automatik:</strong> Die PowerDose muss AUS melden. Im BigTimer-Zeitfenster\n        startet die Ladung ab 200 W verfügbarem Überschuss. Die Regelung braucht aktuelle\n        Fronius-Werte. PowerStream wechselt im Zeitfenster auf Speicher und außerhalb auf Hausversorgung.\n        Fehlt Bluetooth beim Wechsel auf Speicher, wartet die Automatik auf zwei aufeinanderfolgende aktuelle\n        Fronius-Messungen ab 250 W Netzüberschuss. Dann schaltet sie die PowerDose einmal zum Aufwecken ein.\n        Die 50 W Reserve gelten beim Aufwecken. Sobald Speicher bestätigt ist, gilt die normale Startschwelle von 200 W.\n        Wie bei Hand-EIN sind bis zu 24 Sekunden für die EIN-Rückmeldung und bis zu 60 Sekunden ab EIN für den Start vorgesehen.\n        Bei einem Fehler wird AUS angefordert. Erst im nächsten Zeitfenster gibt es einen neuen Aufwachversuch.</p>\n      <p class=\"timi-neopix__note\"><strong>Ladeleistung regeln:</strong> EcoFlow startet mit 200 W. Im laufenden Automatikbetrieb\n        zieht die Zentrale vom verfügbaren Überschuss 50 W ab und rundet den neuen Sollwert auf 50-W-Schritte ab.\n        Bei 0–100 W Netzeinspeisung hält sie den Sollwert, soweit Ladelimit und Boiler-Vorrang ihn erlauben.\n        Über 100 W erhöht sie nach zwei aufeinanderfolgenden Fronius-Messungen. Bei Netzbezug senkt sie\n        den Sollwert bei der nächsten möglichen Änderung. Nach der Bestätigung wartet sie auf einen\n        neuen Fronius-Messwert. Der kleinste Sollwert beim Regeln beträgt 150 W.\n        Im Zentralen Überblick begrenzt „Maximale Ladeleistung · Automatik“ den Sollwert auf 200–1.200 W.\n        Die Voreinstellung ist 1.200 W.</p>\n      <p class=\"timi-neopix__note\"><strong>Laden beenden:</strong> Bei vollem Akku, unter 150 W verfügbarem Überschuss\n        oder am Ende des Zeitfensters setzt die Zentrale den Sollwert vor dem Ausschalten nach Möglichkeit wieder auf 200 W.</p>\n      <p class=\"timi-neopix__note\"><strong>AUS und Reglerstart:</strong> Beim Start der Regelung und über POWERDOSE AUS\n        ist die Automatik tagsüber und nachts aus. Lädt EcoFlow gerade, wird der Sollwert vor dem Ausschalten\n        nach Möglichkeit auf 200 W zurückgesetzt. Sobald die PowerDose AUS meldet, wechselt PowerStream auf Speicher.\n        Bei fehlender Bluetooth-Verbindung bleibt der Speicherwechsel ausstehend. POWERDOSE EIN\n        startet bei bestätigtem Steckdosenstatus weiterhin den Handbetrieb. AUTOMATIK gibt die Zeitsteuerung wieder frei.</p>\n      <p class=\"timi-neopix__note\"><strong>Handbetrieb:</strong> EIN übernimmt auch, während die Automatik auf PV-Überschuss wartet.\n        Der Handstart ist unabhängig vom Zeitfenster und vom PV-Überschuss. EIN fordert bei Bedarf den PowerStream-Speichermodus\n        an und startet EcoFlow mit 200 W. Nach Bestätigung sind 150–1.200 W in 50-W-Schritten einstellbar. Muss PowerStream\n        erst aufwachen, wartet der Flow ab dem EIN-Befehl der Dose bis zu 60 Sekunden auf den\n        Start. Die Dose muss EIN innerhalb von 24 Sekunden melden. Fehlt eine Bestätigung,\n        wird AUS angefordert.</p>\n      <p class=\"timi-neopix__note\"><strong>PV-Simulation:</strong> Der Test verwendet den eingegebenen\n        Überschuss und schaltet die echte PowerDose. Für den Start muss PowerStream aktuell\n        SPEICHER melden. Der Test ist auch außerhalb des Zeitfensters möglich und endet nach\n        zehn Minuten oder über TEST BEENDEN.</p>\n      <p class=\"timi-neopix__note\"><strong>PowerStream:</strong> Für die Modustasten muss PowerStream\n        einen aktuellen Modus über Bluetooth melden und das Schreiben freigeben\n        (Firmware ab V0.1.14). Den gemeldeten Modus siehst du unter EcoFlow und PowerStream.</p>\n    </div>\n  </details>\n</template>\n",
+    "noerr": 0,
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 190,
+    "y": 600,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "4776183751f3176b",
+    "type": "inject",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "PV Power · Zeitprogramm laden (Start)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "0.5",
+    "topic": "pv/schedule/init",
+    "payload": "",
+    "payloadType": "str",
+    "x": 220,
+    "y": 1020,
+    "wires": [
+      [
+        "782d5b445fd01acb"
+      ]
+    ]
+  },
+  {
+    "id": "2c7a725e4dfcb30e",
+    "type": "file in",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "PV Power · Zeiten lesen",
+    "filename": "/usr/local/etc/config/pv-powerdose-zeitprogramm.jsonl",
+    "filenameType": "str",
+    "format": "utf8",
+    "chunk": false,
+    "sendError": true,
+    "encoding": "utf8",
+    "allProps": false,
+    "x": 980,
+    "y": 1140,
+    "wires": [
+      [
+        "782d5b445fd01acb"
+      ]
+    ]
+  },
+  {
+    "id": "0f6c36cc641889bb",
+    "type": "file",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "PV Power · Zeiten speichern",
+    "filename": "/usr/local/etc/config/pv-powerdose-zeitprogramm.jsonl",
+    "filenameType": "str",
+    "appendNewline": false,
+    "createDir": false,
+    "overwriteFile": "false",
+    "encoding": "utf8",
+    "x": 1000,
+    "y": 1180,
+    "wires": [
+      [
+        "782d5b445fd01acb"
+      ]
+    ]
+  },
+  {
+    "id": "fe7f8cd933a89a59",
+    "type": "catch",
+    "z": "659d8ae0cdbadd1d",
+    "g": "d96171baf532e830",
+    "name": "PV Power · Dateifehler",
+    "scope": [
+      "2c7a725e4dfcb30e",
+      "0f6c36cc641889bb"
+    ],
+    "uncaught": false,
+    "x": 1220,
+    "y": 1140,
+    "wires": [
+      [
+        "782d5b445fd01acb"
+      ]
+    ]
+  },
+  {
+    "id": "ecf1400000000002",
+    "type": "mqtt-broker",
+    "name": "TimiWho · EcoFlow",
+    "broker": "mqtt-broker.invalid",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": ""
+  },
+  {
+    "id": "7559df6e1d5a7707",
+    "type": "mqtt-broker",
+    "name": "TimiWho · PowerStream",
+    "broker": "mqtt-broker.invalid",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": ""
+  },
+  {
+    "id": "9c36d15.7333e3",
+    "type": "mqtt-broker",
+    "name": "TimiHost:1883",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": 4,
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "28d04a2efdc06815",
+    "type": "ui-group",
+    "name": "Zentraler Überblick",
+    "page": "7f7a6fbfa987df88",
+    "width": 6,
+    "height": 1,
+    "order": 1,
+    "showTitle": false,
+    "className": "timi-group",
+    "visible": true,
+    "disabled": false,
+    "groupType": "default",
+    "tab": "1f20ecf003000015"
+  },
+  {
+    "id": "4a8915571692b5d9",
+    "type": "ui-group",
+    "name": "PowerDose · Ladesteckdose",
+    "page": "7f7a6fbfa987df88",
+    "width": 6,
+    "height": 1,
+    "order": 2,
+    "showTitle": false,
+    "className": "timi-group",
+    "visible": true,
+    "disabled": "false",
+    "groupType": "default",
+    "keepLoaded": false,
+    "tab": ""
+  },
+  {
+    "id": "1f20ecf00300000d",
+    "type": "ui-group",
+    "name": "EcoFlow und PowerDose · Live",
+    "page": "7f7a6fbfa987df88",
+    "width": 6,
+    "height": 1,
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "a95d7b5ea1ed28b2",
+    "type": "ui-group",
+    "name": "PV-Überschuss simulieren",
+    "page": "7f7a6fbfa987df88",
+    "width": 6,
+    "height": 1,
+    "order": 4,
+    "showTitle": false,
+    "className": "timi-group",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default",
+    "keepLoaded": false,
+    "tab": "1f20ecf003000018"
+  },
+  {
+    "id": "c7f053f09a68b2ed",
+    "type": "ui-group",
+    "name": "Hilfe",
+    "page": "7f7a6fbfa987df88",
+    "width": 6,
+    "height": 1,
+    "order": 5,
+    "showTitle": false,
+    "className": "timi-group",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default",
+    "keepLoaded": false,
+    "tab": "ec149b2c6c1e89ad"
+  },
+  {
+    "id": "7f7a6fbfa987df88",
+    "type": "ui-page",
+    "name": "Energiefluss",
+    "ui": "71efaf8d48c8e050",
+    "path": "/energiefluss",
+    "icon": "solar-power-variant",
+    "layout": "grid",
+    "theme": "819deccab0855b90",
+    "breakpoints": [
+      {
+        "name": "Mobil",
+        "px": "0",
+        "cols": "6"
+      },
+      {
+        "name": "Tablet",
+        "px": "640",
+        "cols": "12"
+      },
+      {
+        "name": "Desktop",
+        "px": "1200",
+        "cols": "12"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "1f20ecf003000015",
+        "name": "Zentraler Überblick"
+      },
+      {
+        "id": "1f20ecf003000016",
+        "name": "EcoFlow und PowerDose · Live"
+      },
+      {
+        "id": "1f20ecf003000018",
+        "name": "PV-Überschuss simulieren"
+      },
+      {
+        "id": "ec149b2c6c1e89ad",
+        "name": "Hilfe"
+      }
+    ],
+    "order": 5,
+    "className": "timi-page",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "71efaf8d48c8e050",
+    "type": "ui-base",
+    "name": "TimiWho_Home",
+    "path": "/dashboard",
+    "appIcon": "/addons/red/haus/assets/haus-icon.png?v=3",
+    "includeClientData": false,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": "2",
+    "showDisconnectNotification": true,
+    "allowInstall": true
+  },
+  {
+    "id": "819deccab0855b90",
+    "type": "ui-theme",
+    "name": "Timi · Universal Dunkel V1",
+    "colors": {
+      "surface": "#1a242d",
+      "primary": "#77d4c2",
+      "bgPage": "#10171d",
+      "groupBg": "#1a242d",
+      "groupOutline": "#32414d"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "14px",
+      "widgetGap": "8px"
+    }
+  },
+  {
+    "id": "2fae042fa5fdc19f",
+    "type": "global-config",
+    "env": [],
+    "modules": {
+      "@flowfuse/node-red-dashboard": "1.37.0",
+      "node-red-contrib-bigtimer": "2.8.6"
+    }
+  }
+]

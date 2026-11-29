@@ -1,0 +1,8 @@
+# Private Zugangsdaten und erzeugte Firmware enthalten persoenliche Angaben.
+**/Zugangsdaten.h
+*.bin
+*.elf
+*.map
+build/
+.pio/
+*.log
