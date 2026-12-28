@@ -2,7 +2,7 @@
 
 **Aktuelle Firmwarekennung (`v_gen`, 28.12.2026):** `V0.1.16_JSON` (zuvor `0.1.15`).
 
-Versionsvereinheitlichung auf `Vx.x.x` bzw. `Vx.x.x_JSON`, Branch `master`. Nur Kennung und ggf. deren Anzeige geändert; Funktionen, Profile und Upload-Einstellungen unverändert. Nachfolgende Versions-, Build- und Testangaben dokumentieren den bisherigen Funktionsstand; vorhandene BIN-Dateien bleiben unverändert.
+Versionsvereinheitlichung auf `Vx.x.x` bzw. `Vx.x.x_JSON`, Branch `feat/version-standard-20261228`. Nur Kennung und ggf. deren Anzeige geändert; Funktionen, Profile und Upload-Einstellungen unverändert. Nachfolgende Versions-, Build- und Testangaben dokumentieren den bisherigen Funktionsstand; vorhandene BIN-Dateien bleiben unverändert.
 
 
 Der zweite ESP32-S3 liest die HW51-Telemetrie und wechselt auf ausdrücklichen

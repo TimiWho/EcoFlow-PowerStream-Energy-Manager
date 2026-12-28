@@ -2,7 +2,7 @@
 
 **Aktuelle Firmwarekennung (`v_gen`, 28.12.2026):** `V1.4.11_JSON` (zuvor `1.4.10`).
 
-Versionsvereinheitlichung auf `Vx.x.x` bzw. `Vx.x.x_JSON`, Branch `master`. Nur Kennung und ggf. deren Anzeige geändert; Funktionen, Profile und Upload-Einstellungen unverändert. Nachfolgende Versions-, Build- und Testangaben dokumentieren den bisherigen Funktionsstand; vorhandene BIN-Dateien bleiben unverändert.
+Versionsvereinheitlichung auf `Vx.x.x` bzw. `Vx.x.x_JSON`, Branch `feat/version-standard-20261228`. Nur Kennung und ggf. deren Anzeige geändert; Funktionen, Profile und Upload-Einstellungen unverändert. Nachfolgende Versions-, Build- und Testangaben dokumentieren den bisherigen Funktionsstand; vorhandene BIN-Dateien bleiben unverändert.
 
 
 Firmware V1.4.10 für ESP32-S3-Zero und DELTA 2 Max. Die Bridge liefert BLE-Messwerte und setzt den AC-Lade-Sollwert für Handbetrieb und [Energiefluss V1.18](../NodeRed/README.md).
