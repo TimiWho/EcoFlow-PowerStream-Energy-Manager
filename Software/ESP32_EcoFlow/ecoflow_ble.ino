@@ -612,7 +612,7 @@ static void startBluetoothTest() {
   originalChargeWatts = -1;
   pendingChargeWatts = -1;
   setCpuFrequencyMhz(160);
-  bridgePrintf("\nEcoFlow BLE Test V%s - DELTA 2 Max\n", v_gen);
+  bridgePrintf("\nEcoFlow BLE Test %s - DELTA 2 Max\n", v_gen);
   printChipTemperature();
   bridgePrintln("EcoFlow-App fuer diesen Test schliessen.");
   if (receiveStream == nullptr) {

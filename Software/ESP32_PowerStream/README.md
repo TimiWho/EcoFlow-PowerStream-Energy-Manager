@@ -1,5 +1,10 @@
 # ESP32 PowerStream – V0.1.15
 
+**Aktuelle Firmwarekennung (`v_gen`, 28.12.2026):** `V0.1.16_JSON` (zuvor `0.1.15`).
+
+Versionsvereinheitlichung auf `Vx.x.x` bzw. `Vx.x.x_JSON`, Branch `master`. Nur Kennung und ggf. deren Anzeige geändert; Funktionen, Profile und Upload-Einstellungen unverändert. Nachfolgende Versions-, Build- und Testangaben dokumentieren den bisherigen Funktionsstand; vorhandene BIN-Dateien bleiben unverändert.
+
+
 Der zweite ESP32-S3 liest die HW51-Telemetrie und wechselt auf ausdrücklichen
 MQTT- oder USB-Befehl zwischen `SPEICHER` und `VERSORGUNG`. Scan, GATT und
 EcoFlow-Anmeldung laufen lokal. Die Firmware sendet beim Start und Reconnect

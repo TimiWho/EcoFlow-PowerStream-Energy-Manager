@@ -1,5 +1,13 @@
 # EcoFlow-PowerStream-Energy-Manager
 
+**Aktuelle Firmwarekennungen (`v_gen`, 28.12.2026):**
+
+- [`ESP32_EcoFlow.ino`](Software/ESP32_EcoFlow/ESP32_EcoFlow.ino): `1.4.10` → `V1.4.11_JSON`
+- [`ESP32_PowerStream.ino`](Software/ESP32_PowerStream/ESP32_PowerStream.ino): `0.1.15` → `V0.1.16_JSON`
+
+Versionsvereinheitlichung auf `Vx.x.x` bzw. `Vx.x.x_JSON`, Branch `master`. Nur Kennung und ggf. deren Anzeige geändert; Funktionen, Profile und Upload-Einstellungen unverändert. Nachfolgende Versions-, Build- und Testangaben dokumentieren den bisherigen Funktionsstand; vorhandene BIN-Dateien bleiben unverändert.
+
+
 Zwei ESP32-S3-Zero verbinden **EcoFlow DELTA 2 Max** und **PowerStream HW51** lokal per Bluetooth Low Energy mit MQTT. Die Seite **Energiefluss** in Node-RED nutzt Fronius-Messwerte, steuert die PowerDose am AC-Eingang der DELTA und schaltet den PowerStream zwischen Speicher- und Versorgungspriorität um.
 
 ![Energiefluss mit EcoFlow DELTA 2 Max, PowerStream HW51, zwei ESP32-S3 und Node-RED](docs/assets/EcoFlow-PowerStream-Titelbild.webp)

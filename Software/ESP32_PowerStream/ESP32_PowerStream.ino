@@ -41,7 +41,7 @@
 
 //=================================================
 // Version - genau eine Firmwarekennung fuer Start, MQTT und Dokumentation
-#define v_gen "0.1.15"
+#define v_gen "V0.1.16_JSON"
 
 //=================================================
 // Python Build - explizit ESP32-S3, niemals das klassische esp32-Profil verwenden.
